@@ -83,7 +83,8 @@ end
         'UseCalculatedN', true, ... % Use dS and Slim_m / Slim_p
         'CaModel', 'none', ...     % Ca-activation (thin-filament) model: 'none' = saturating Ca, no state, no call (the calibrated model, byte-identical); 'clamp' = prescribed attachment availability (rectangular pulse per beat, no state); 'twoState' = Tewari/Campbell/Marzban cooperative N state with bound-head feedback (+1 state); 'myosim' = the same kinetics in the MyoSim form (sites switchable only inside the overlap, gate = free ON sites; +1 state N_on). See calciumActivation.m
         'CaInput', 'const', ...    % Ca source for CaModel 'twoState' / 'myosim': 'const' (pCa), 'analytic' (caTransient kind fired every CaPeriod), 'signal' (measured trace from LoadCaMat), 'tworld' (the T-World myocyte, ThirdParty/TWorld; options in CaTworld, see tworldCaLayer.m)
-        'CaTworld', struct(), ...  % options of CaInput 'tworld' (a struct, so never written into snapshots): coupling 'signal' | 'land' | 'xb', prebeats, X0, state, param, absTol — see tworldCaLayer.m
+        'CaTworld', struct(), ...  % options of CaInput 'tworld' (a struct, so never written into snapshots): coupling 'signal' | 'land' | 'xb' | 'xbtnc', prebeats, X0, state, param, absTol — see tworldCaLayer.m
+        'CaTnC', struct(), ...     % options of the linked TnC-Ca state of CaModel 'twoState' (a struct, so never written into snapshots): use (false; forced on by CaTworld.coupling 'xbtnc'), lambda, mu, ca50, n, koff, k_sw — see calciumActivation.m and Analyses/TWorldCoupling/tnc_state_proposal.md
         'pCa', 4.51, ...           % constant pCa for CaInput 'const' (4.51 = the Beard 2022 activating solution)
         'CaTransientKind', 'rice2008', ... % caTransient kind for CaInput 'analytic'
         'CaPeriod', 1, ...         % beat period (s) of the analytic transient / clamp pulse; one fixed frequency
@@ -836,7 +837,8 @@ function ca = buildCaLayer(params)
         'Cadia', NaN, 'sig', [], 'clampD', params.CaClampDuration, ...
         'k_on', params.tf_k_on, 'k_off', params.tf_k_off, 'K_coop', params.tf_K_coop, ...
         'useOverlapFactor', logical(params.UseOverlapFactor), ...
-        'tw', [], 'absTol', [], 'absTolIdx', []);   % T-World block (CaInput 'tworld'); per-state AbsTol for evaluateModel
+        'tw', [], 'absTol', [], 'absTolIdx', [], ...  % T-World block (CaInput 'tworld'); per-state AbsTol for evaluateModel
+        'tnc', struct('use', false), 'nTF', 0);       % linked TnC-Ca state (CaTnC); number of thin-filament states before the T-World block
 
     % thin-filament states, appended after every other optional tail state
     base = params.NumberOfStates*params.ss + 7 + params.UseRegistrationAvailability ...
@@ -847,10 +849,19 @@ function ca = buildCaLayer(params)
         case 2  % twoState: N = non-permissive fraction, starts fully off
             ca.nStates = 1;
             ca.x0 = 1;
+            ca.tnc = buildTnC(params);
+            if ca.tnc.use   % + [C (Ca-bound TnC), Q (Ca-bound AND permissive)], start Ca-free
+                ca.nStates = 3;
+                ca.x0 = [1, 0, 0];
+            end
         case 3  % myosim: N_on = permissive fraction of all sites, starts fully off
             ca.nStates = 1;
             ca.x0 = 0;
     end
+    if model >= 1 && model ~= 2 && isTnCRequested(params)
+        error('getParams:CaTnC', 'The linked TnC state (CaTnC.use / CaTworld.coupling ''xbtnc'') needs CaModel = ''twoState''.');
+    end
+    ca.nTF = ca.nStates;
     ca.idx = base + (1:ca.nStates);
 
     % Ca source (only a model with Ca-driven kinetics reads it)
@@ -894,6 +905,40 @@ function ca = buildCaLayer(params)
                 end
         end
     end
+end
+
+function tf = isTnCRequested(params)
+% The linked TnC state is on when CaTnC.use is set or the T-World coupling is 'xbtnc'.
+    tf = false;
+    if isfield(params, 'CaTnC') && isstruct(params.CaTnC) && isfield(params.CaTnC, 'use')
+        tf = logical(params.CaTnC.use);
+    end
+    if isfield(params, 'CaInput') && strcmp(params.CaInput, 'tworld') && isfield(params, 'CaTworld') ...
+            && isstruct(params.CaTworld) && isfield(params.CaTworld, 'coupling') ...
+            && strcmp(params.CaTworld.coupling, 'xbtnc')
+        tf = true;
+    end
+end
+
+function tnc = buildTnC(params)
+% Constants of the linked TnC-Ca state (calciumActivation.m, twoState). Defaults:
+% Land 2017 intact-mode TnC as in T-World (ca50 0.7645 uM, n 1.65, koff 78.54 /s);
+% lambda = 10 (switch-on equilibrium gain of Ca-bound over Ca-free units = the
+% TnC affinity gain of permissive over blocked units when mu = 1); k_sw matches
+% the twoState on-rate k_on*Ca at Ca = ca50 for a Ca-bound fraction 1/2.
+    opt = struct();
+    if isfield(params, 'CaTnC') && isstruct(params.CaTnC), opt = params.CaTnC; end
+    tnc = struct('use', isTnCRequested(params), 'lambda', 10, 'mu', 1, ...
+        'ca50', 0.7645, 'n', 1.65, 'koff', 78.54, 'k_sw', []);
+    for f = {'lambda', 'mu', 'ca50', 'n', 'koff', 'k_sw'}
+        if isfield(opt, f{1}) && ~isempty(opt.(f{1})), tnc.(f{1}) = opt.(f{1}); end
+    end
+    if isempty(tnc.k_sw), tnc.k_sw = 2*params.tf_k_on*tnc.ca50; end
+    if ~(tnc.lambda >= 1) || ~(tnc.mu >= 0 && tnc.mu <= 1)
+        error('getParams:CaTnC', 'CaTnC needs lambda >= 1 and 0 <= mu <= 1 (got %g, %g).', tnc.lambda, tnc.mu);
+    end
+    tnc.koffOn = tnc.koff/tnc.lambda^tnc.mu;    % Ca off rate from permissive units (1/s)
+    tnc.k_swApo = tnc.k_sw/tnc.lambda;          % switch-on rate of Ca-free units (1/s)
 end
 
 function params = fillInDefaults(params, defaults)

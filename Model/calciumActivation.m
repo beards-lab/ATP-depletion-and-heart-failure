@@ -9,8 +9,9 @@ function [eff, dCa, diag] = calciumActivation(t, xCa, bound, params, Nov)
 %   Inputs
 %     T       time (s)
 %     XCA     the Ca-layer states, PU(params.ca.idx) (empty for 'clamp'):
-%             [N (thin filament); T-World states (93) when CaInput = 'tworld'
-%             with an embedded coupling, see tworldCaLayer.m]
+%             [N (thin filament); C, Q (linked TnC state, if on); T-World states
+%             (93) when CaInput = 'tworld' with an embedded coupling, see
+%             tworldCaLayer.m]. params.ca.nTF = number of thin-filament states.
 %     BOUND   attached-head fraction p1_0 + p2_0 + p3_0. Proxy for the bound-site
 %             fraction (one binding site per head); the overlap factor stays
 %             in the RHS's own RD1 = ka_eff*PD*N_overlap*f_lattice.
@@ -46,6 +47,13 @@ function [eff, dCa, diag] = calciumActivation(t, xCa, bound, params, Nov)
 %         gate = Pu/(1 - bound)
 %       Sites held by bound heads cannot switch off (cross-bridge feedback);
 %       at N = 0 the gate is exactly 1.
+%       With the linked TnC state (params.CaTnC.use, or CaTworld.coupling 'xbtnc'),
+%       XCA = [N; C; Q]: C = Ca-bound TnC fraction (the troponin Ca buffer), Q = Ca-
+%       bound AND permissive. Ca binds TnC with Land's kinetics, the switch-on rate
+%       is k_sw for Ca-bound and k_sw/lambda for Ca-free units, and permissive units
+%       release Ca lambda^mu times slower (mu = 1: detailed balance; mu = 0: C is
+%       Land's buffer). See linkedTnC below and
+%       Analyses/TWorldCoupling/tnc_state_proposal.md.
 %                              3 myosim   : the same kinetics written as in MyoSim
 %                                            (Campbell lab MATMyoSim, update_*.m), one
 %                                            state N_on (permissive fraction of ALL
@@ -75,10 +83,16 @@ switch ca.model
         Ca = caSource(t, ca, xCa);
         N  = min(1, max(0, xCa(1)));
         Pu = max(0, 1 - N - bound);
-        Jon  = ca.k_on*Ca*N*(1 + ca.K_coop*(1 - N));
-        Joff = ca.k_off*Pu*(1 + ca.K_coop*N);
-        dCa  = Joff - Jon;
-        dA   = Jon - Joff;                              % permissive fraction A = 1 - N
+        if ~ca.tnc.use
+            Jon  = ca.k_on*Ca*N*(1 + ca.K_coop*(1 - N));
+            Joff = ca.k_off*Pu*(1 + ca.K_coop*N);
+            dCa  = Joff - Jon;
+            dA   = Jon - Joff;                          % permissive fraction A = 1 - N
+            dC   = dA;
+        else
+            [dCa, dC] = linkedTnC(Ca, N, xCa(2), xCa(3), Pu, ca);
+            dA = -dCa(1);
+        end
         eff  = Pu/max(1 - bound, eps);
         diag = [Ca, eff];
 
@@ -91,6 +105,7 @@ switch ca.model
         Joff = ca.k_off*Pu*(1 + ca.K_coop*(Nov - Non)/Nov);
         dCa  = Jon - Joff;
         dA   = dCa;                                     % permissive fraction A = N_on
+        dC   = dA;
         if ca.useOverlapFactor
             eff = Pu/max(Nov - bound, eps);
         else
@@ -101,8 +116,39 @@ end
 
 % T-World embedded in the state vector: its derivatives follow the thin-filament state
 if ca.input == 4 && ca.tw.coupling > 1
-    dCa = [dCa; tworldDerivs(t, xCa(2:end), ca, dA)];
+    if ca.tw.coupling == 4, dBuf = dC; else, dBuf = dA; end
+    dCa = [dCa; tworldDerivs(t, xCa(ca.nTF + 1:end), ca, dBuf)];
 end
+end
+
+function [dX, dC] = linkedTnC(Ca, N, C, Q, Pu, ca)
+% twoState thin filament with a linked TnC-Ca state (Analyses/TWorldCoupling/
+% tnc_state_proposal.md). A regulatory unit is (blocked | permissive) x (Ca-free |
+% Ca-bound); states N (blocked), C (Ca-bound TnC) and Q (Ca-bound AND permissive):
+%   X01 = C - Q (blocked, Ca)   X10 = 1 - N - Q (permissive, no Ca)   X00 = N - X01
+% Ca binding (Land 2017 TnC kinetics, Hill-type on-rate, same in both states):
+%   kb = koff*(Ca/ca50)^n;  off rate koff (blocked), koff/lambda^mu (permissive)
+% Switching, cooperative factors and bound-head holding as in twoState:
+%   on : k_sw (Ca-bound), k_sw/lambda (Ca-free), x (1 + K_coop*(1 - N))
+%   off: k_off x (1 + K_coop*N) x fu, fu = Pu/(1 - N) the head-free permissive units
+% mu = 1: detailed balance on the (switch x Ca) square; mu = 0: C is exactly Land's
+% buffer, dC = kb*(1 - C) - koff*C, with no back-action of the switch on TnC.
+T   = ca.tnc;
+C   = min(1, max(0, C));
+Q   = min(C, max(0, Q));
+X01 = max(0, C - Q);
+X10 = max(0, 1 - N - Q);
+X00 = max(0, N - X01);
+kb  = T.koff*(Ca/T.ca50)^T.n;
+fu  = Pu/max(1 - N, eps);
+cOn  = 1 + ca.K_coop*(1 - N);
+cOff = ca.k_off*(1 + ca.K_coop*N)*fu;
+b0 = kb*X00 - T.koff*X01;                       % Ca binding, blocked units
+b1 = kb*X10 - T.koffOn*Q;                       % Ca binding, permissive units
+s1 = T.k_sw*X01*cOn - cOff*Q;                   % switch on, Ca-bound
+s0 = T.k_swApo*X00*cOn - cOff*X10;              % switch on, Ca-free
+dC = b0 + b1;
+dX = [-(s0 + s1); dC; b1 + s1];
 end
 
 function Ca = caSource(t, ca, xCa)
@@ -128,12 +174,12 @@ switch ca.input
                 Ca = sigLookup(ca.tw.sig, mod(tt, ca.T));
             end
         else                             % embedded: cytosolic Ca is a state (mM -> uM)
-            Ca = 1e3*xCa(1 + ca.tw.iCa);
+            Ca = 1e3*xCa(ca.nTF + ca.tw.iCa);
         end
 end
 end
 
-function dy = tworldDerivs(t, y, ca, dA)
+function dy = tworldDerivs(t, y, ca, dBuf)
 % d/dt (1/s) of the 93 embedded T-World states (model_TWorld works in ms and mM).
 % Before the first beat the block is frozen at its pre-paced state.
 tw = ca.tw;
@@ -144,11 +190,12 @@ if tt < 0
 end
 tms  = 1e3*mod(tt, ca.T);                 % ms since the beat onset: the stimulus is on for tms <= stimDur
 ydot = model_TWorld(tms, y(:), 1, tw.args{:});
-if tw.coupling == 3
-    % 'xb': the troponin Ca flux is this model's thin filament, not Land's Ca_TRPN.
+if tw.coupling >= 3
+    % 'xb' / 'xbtnc': the troponin Ca flux is this model's thin filament, not Land's
+    % Ca_TRPN: dBuf = dA (permissive fraction, 'xb') or dC (Ca-bound TnC, 'xbtnc').
     % ydot(iTnC) = Bmax_TnClow*dCa_TRPN/dt is Land's flux (mM/ms), already subtracted
     % from the cytosolic Ca derivative; put it back and take ours out instead.
-    Jours = tw.Bmax_TnClow*dA/1e3;        % mM/ms, dA in 1/s
+    Jours = tw.Bmax_TnClow*dBuf/1e3;      % mM/ms, dBuf in 1/s
     ydot(tw.iCa)  = ydot(tw.iCa) + ydot(tw.iTnC) - Jours;
     ydot(tw.iTnC) = Jours;                % bookkeeping state: Ca bound to TnC (mM)
 end
