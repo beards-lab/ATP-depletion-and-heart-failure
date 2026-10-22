@@ -225,3 +225,23 @@ myoplasmic Ca.
    below by relaxation) together with the `tf_*` set. The default `k_sw` mapping fails for
    Marzban. The tw1_isoT_xb refit (6.7 % rms) is the natural first test. It was not run here, and
    no defaults or snapshots were changed.
+
+### 7.4 Using it
+
+```matlab
+P = loadParams('human_twitch_t1_isoT');
+P.CaModel = 'twoState';  P.CaInput = 'tworld';  P.CaPeriod = 1;  P.CaFirstBeat = 0.3;
+P.CaTworld = struct('coupling', 'xbtnc');
+P.CaTnC = struct('lambda', 10, 'mu', 1);          % Marzban set: add 'k_sw', tf_k_on*25
+P.odeRelTol = 1e-3;  P.Velocity = 0;
+P = getParams(P, [], true, false);  P.Vums = 0;  P.v = 0;
+[~, out] = evaluateModel(@dPUdT_CombinedTransitions, [0 3.3], P);
+% out.CaState(:, 1:3) = [N C Q]; out.CaState(:, 4:end) = T-World; Ca on TnC = 70 uM * C
+```
+
+Without T-World, `P.CaTnC.use = true` gives the same thin filament with any Ca input
+(`RunTnCForcePCa.m`). `getParams` warns once per set when it cannot regulate:
+`getParams:CaTnCLeak` (permissive at pCa 9, so raise λ) and `getParams:CaTnCCap` (cannot
+activate at pCa 4.5, so raise `k_sw`). The check classifies every set run here correctly:
+human λ = 3 and human `k_sw` = k_on·25 µM leak, Marzban with the default `k_sw` is capped, and
+human default and Marzban `k_sw` = k_on·25 µM pass.

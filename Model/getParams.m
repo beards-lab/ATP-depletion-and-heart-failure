@@ -853,6 +853,7 @@ function ca = buildCaLayer(params)
             if ca.tnc.use   % + [C (Ca-bound TnC), Q (Ca-bound AND permissive)], start Ca-free
                 ca.nStates = 3;
                 ca.x0 = [1, 0, 0];
+                checkTnCRegulation(ca);
             end
         case 3  % myosim: N_on = permissive fraction of all sites, starts fully off
             ca.nStates = 1;
@@ -939,6 +940,44 @@ function tnc = buildTnC(params)
     end
     tnc.koffOn = tnc.koff/tnc.lambda^tnc.mu;    % Ca off rate from permissive units (1/s)
     tnc.k_swApo = tnc.k_sw/tnc.lambda;          % switch-on rate of Ca-free units (1/s)
+end
+
+function checkTnCRegulation(ca)
+% Warn when the linked TnC set cannot regulate: the thin filament alone (no bound
+% heads) is integrated to steady state at pCa 9 and pCa 4.5. Two failure modes:
+% the Ca-free switch-on leak k_sw/lambda keeps units on at rest (lambda too small
+% for k_off), or the capped Ca-bound on-rate k_sw cannot overcome the cooperative
+% off-rate (k_sw too small, e.g. the default mapping with the Marzban set).
+% Warns once per distinct set (getParams runs on every evaluateModel call).
+    persistent seen
+    if isempty(seen), seen = {}; end
+    key = sprintf('%.12g|', ca.k_on, ca.k_off, ca.K_coop, ca.tnc.lambda, ca.tnc.mu, ...
+        ca.tnc.ca50, ca.tnc.n, ca.tnc.koff, ca.tnc.k_sw);
+    if any(strcmp(seen, key)), return; end
+    seen{end+1} = key;
+    cc = ca;  cc.input = 1;  cc.tw = [];  cc.nTF = 3;
+    A = zeros(1, 2);  pCas = [9 4.5];
+    for k = 1:2
+        cc.Ca_const = 10^(6 - pCas(k));
+        P = struct('ca', cc);
+        [~, X] = ode15s(@(t, x) tfDeriv(x, P), [0 30], [1 0 0], odeset('RelTol', 1e-8, 'AbsTol', 1e-10));
+        A(k) = 1 - X(end, 1);
+    end
+    if A(1) > 0.1
+        warning('getParams:CaTnCLeak', ['CaTnC: %.0f %% of units are permissive at pCa 9 (no heads): the ' ...
+            'Ca-free switch-on rate k_sw/lambda = %.3g /s is too fast for k_off = %.3g /s. Raise lambda or lower k_sw.'], ...
+            100*A(1), ca.tnc.k_swApo, ca.k_off);
+    end
+    if A(2) < 0.5
+        warning('getParams:CaTnCCap', ['CaTnC: only %.0f %% of units are permissive at pCa 4.5 (no heads): ' ...
+            'k_sw = %.3g /s cannot overcome k_off*(1 + K_coop) = %.3g /s. Raise k_sw (e.g. tf_k_on*25 uM).'], ...
+            100*A(2), ca.tnc.k_sw, ca.k_off*(1 + ca.K_coop));
+    end
+end
+
+function d = tfDeriv(x, P)
+    [~, dCa] = calciumActivation(0, x, 0, P, 1);
+    d = dCa(1:3);
 end
 
 function params = fillInDefaults(params, defaults)
