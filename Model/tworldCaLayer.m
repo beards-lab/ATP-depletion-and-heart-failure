@@ -25,6 +25,14 @@ function tw = tworldCaLayer(params, ca, prev)
 %                         'myosim'). Closed loop: the cross-bridge model's
 %                         thin-filament kinetics, including the bound-head feedback
 %                         on the off rate, shape the Ca transient.
+%               'xbtnc'   as 'xb', but the buffering flux is Bmax_TnClow * dC/dt,
+%                         C = the Ca-bound fraction of TnC, a separate state of the
+%                         thin filament (CaModel 'twoState' + the linked TnC state,
+%                         switched on by this coupling; options in params.CaTnC).
+%                         C is thermodynamically linked to the regulatory switch:
+%                         permissive units hold Ca more tightly, and bound heads hold
+%                         units permissive, so the buffering is XB- and length-
+%                         dependent. See Analyses/TWorldCoupling/tnc_state_proposal.md.
 %               Default 'land'.
 %     prebeats  number of standalone beats run here at CaPeriod before the
 %               starting state is taken (0 = use X0 / the stored state as is).
@@ -52,7 +60,7 @@ function tw = tworldCaLayer(params, ca, prev)
 opt = struct();
 if isfield(params, 'CaTworld') && isstruct(params.CaTworld), opt = params.CaTworld; end
 coupName = getOpt(opt, 'coupling', 'land');
-couplings = {'signal', 'land', 'xb'};
+couplings = {'signal', 'land', 'xb', 'xbtnc'};
 coupling = find(strcmp(coupName, couplings));
 if isempty(coupling)
     error('tworldCaLayer:coupling', 'Unknown CaTworld.coupling ''%s''. Use one of: %s.', ...

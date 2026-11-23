@@ -67,6 +67,7 @@ PU = [ p1(1..ss), p2(1..ss), P_SR, NP, SL, LSE, PD, P_SRD, x_dash, [A_reg], [D0]
 | `'signal'` | one standalone T-World beat at `CaPeriod`, resampled at 4 kHz, Hermite-interpolated, repeated every beat | 0 | Land's | open |
 | `'land'` | `[Ca]_i = 1e3·y_TW(8)` integrated with everything else | 93 | Land's | open (validation of the embedding) |
 | `'xb'` | same | 93 | the XB thin filament | closed |
+| `'xbtnc'` | same | 2 + 93 | the Ca-bound TnC fraction `C` of the linked TnC state (§8) | closed |
 
 **Time and units.** For `t ≥ CaFirstBeat`:
 
@@ -117,7 +118,7 @@ rest. `RelTol 1e-3` is recommended (an action potential is stiff).
 P = loadParams('human_twitch_t1_isoT');
 P.CaModel = 'twoState';  P.CaInput = 'tworld';
 P.CaPeriod = 1;  P.CaFirstBeat = 0.3;
-P.CaTworld = struct('coupling', 'xb', ...      % 'signal' | 'land' | 'xb'
+P.CaTworld = struct('coupling', 'xb', ...      % 'signal' | 'land' | 'xb' | 'xbtnc' (§8)
                     'prebeats', 0, ...          % standalone beats before the start state is taken (stored states are 1 Hz)
                     'state', 'TW_endo', ...     % 'TW_endo' | 'TW_epi' | 'TW_mid', or X0 = [1x93]
                     'param', struct('Jup_Multiplier', 1), ...  % any getDefaultParameters.m field
@@ -125,7 +126,8 @@ P.CaTworld = struct('coupling', 'xb', ...      % 'signal' | 'land' | 'xb'
 P.odeRelTol = 1e-3;  P.Velocity = 0;
 P = getParams(P, [], true, false);  P.Vums = 0;  P.v = 0;
 [~, out] = evaluateModel(@dPUdT_CombinedTransitions, [0 3.3], P);
-% out.Ca (uM), out.CaGate, out.CaState(:,1) = N, out.CaState(:,2:end) = y_TW;  P.ca.tw.ref = standalone beat
+% out.Ca (uM), out.CaGate, out.CaState(:,1) = N, out.CaState(:,P.ca.nTF+1:end) = y_TW;  P.ca.tw.ref = standalone beat
+% (P.ca.nTF = 1, or 3 with the linked TnC state: out.CaState(:,2) = C, (:,3) = Q)
 ```
 
 `CaTworld` is a struct, so `writeParamsToMFile` never writes it: a snapshot carrying
@@ -248,3 +250,30 @@ then has to counter, and the two requirements have no common solution. It means 
 switch `N` cannot carry the troponin buffering role; closing the loop requires the separate
 occupancy state `B` of §6, and until that exists the open-loop couplings (`'signal'`, `'land'`)
 are the ones to fit with.
+
+## 8. The missing state, implemented: the linked TnC state and `'xbtnc'` (2026-10-22)
+
+§6's second option now exists, in a thermodynamically linked form. `CaModel 'twoState'` takes
+two extra states with `params.CaTnC.use = true` (any Ca input), or with
+`CaTworld.coupling = 'xbtnc'` (which turns it on): `C` (Ca-bound TnC) and `Q` (Ca-bound and
+permissive). `C` is the buffer: `ẏ(13) = Bmax_TnC · dC/dt`, substituted exactly as in `'xb'`.
+Ca binds with Land's kinetics. Ca-bound units switch on at `k_sw` and Ca-free ones at
+`k_sw/λ`. Permissive units release Ca `λ^μ` times more slowly. The bound-head hold stays on
+the switch, as §6 anticipated. μ = 1 is detailed balance; μ = 0 makes `C` exactly Land's
+buffer. Design note: [`Analyses/TWorldCoupling/tnc_state_proposal.md`](../../Analyses/TWorldCoupling/tnc_state_proposal.md).
+Results: [`conclusions.md` §7](../../Analyses/TWorldCoupling/conclusions.md).
+
+```matlab
+P.CaTworld = struct('coupling', 'xbtnc');
+P.CaTnC    = struct('lambda', 10, 'mu', 1);      % optional: ca50, n, koff (Land), k_sw (default 2*tf_k_on*ca50)
+% Marzban thin filament: the default k_sw caps activation; use k_sw = tf_k_on*25 (uM)
+```
+
+`getParams` checks every new `CaTnC` set once: the thin filament alone is integrated to
+steady state at pCa 9 and 4.5. It warns `getParams:CaTnCLeak` when more than 10 % of units are
+permissive at rest (λ too small for `k_off`), and `getParams:CaTnCCap` when fewer than 50 % are
+permissive at saturation (`k_sw` too small). In short: the buffer defect of `'xb'` is gone
+(Marzban Ca peak 0.42 instead of 1.13 µM). TnC-bound Ca becomes length-dependent (+25–50 %
+from 1.9 to 2.2 µm near pCa50). Length-dependent activation stays where the existing
+bound-head hold puts it (ΔpCa50 0.07–0.11), with at most +0.02 from the linkage.
+`k_sw` and λ are not fitted yet.

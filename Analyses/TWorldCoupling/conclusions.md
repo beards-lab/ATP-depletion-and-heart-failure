@@ -136,3 +136,112 @@ multipliers freed, pre-paced) in `Analyses/HumanTwitch/`; comparison in `Compare
 0.75 % with the Ca handling freed (de Lange transient: 0.77 %); the identified net cycle factor
 is 0.22–0.24 against 0.45 with de Lange's Ca. The closed-loop `tw1_isoT_xb` stalled at 6.7 %
 for the §4 reason. Full account: `Docs/reference/tworld-ca-source.md` §7.
+
+## 7. A linked TnC–Ca state: coupling `'xbtnc'` (2026-10-22)
+
+Design, equations, detailed-balance argument and parameters:
+[`tnc_state_proposal.md`](tnc_state_proposal.md). In short, a regulatory unit is blocked or
+permissive × Ca-free or Ca-bound. `C` (Ca-bound TnC) is the buffer, and T-World's buffer flux
+becomes `Bmax_TnClow·dC/dt`. Ca binds with Land's TnC kinetics. Ca-bound units switch on with
+`k_sw` and Ca-free ones with `k_sw/λ`. Permissive units release Ca `λ^μ` times slower. The
+existing bound-head holding (`Pu = 1 − N − bound`) is kept. μ = 1 is detailed balance, and μ = 0 is
+exactly Land's buffer. Off by default: `CaTnC.use` / `CaTworld.coupling = 'xbtnc'`. `CaModel =
+'none'`, `'twoState'` and the `'land'`/`'xb'` couplings stay **byte-identical** (`RhsFingerprint`:
+PU0 and RHS on 5 configs, `isequal`). `TestTnCState` passes: edge fluxes 1e-14 at μ = 1, `dC` =
+Land's `dCa_TRPN` to 1e-14 at μ = 0, and bound heads raise C only when μ = 1.
+
+### 7.1 Twitch (the §4 table, rerun): `RunTnCCoupling.m`, [`results/tnc_coupling.csv`](results/tnc_coupling.csv), [`results/tnc_coupling_human.png`](results/tnc_coupling_human.png), [`results/tnc_coupling_marzban.png`](results/tnc_coupling_marzban.png)
+
+Last of 3 beats, λ = 10 unless stated; TnC-Ca = T-World state 13.
+
+| thin filament | case | Ca peak (µM) | Ca TTP (ms) | F_dev (kPa) | F TTP (ms) | RT50 (ms) | gate max | TnC-Ca dia → peak (µM) |
+|---|---|---|---|---|---|---|---|---|
+| human | land | 0.424 | 53.5 | 10.0 | 146 | 106 | 0.144 | 10.4 → 27.1 |
+| human | xb | 0.581 | 34 | 12.3 | 114 | 119 | 0.185 | 10.4 → 25.2 |
+| human | **xbtnc μ=1** | **0.409** | 43 | 14.0 | 171 | 149 | 0.211 | 10.5 → **30.0** |
+| human | xbtnc μ=0 | 0.424 | 53.5 | 13.3 | 160 | 116 | 0.204 | 10.4 → 27.0 |
+| human | xbtnc μ=1, λ=3 | 0.359 | 38.5 | 2.3 | 140 | 227 | **0.913** | 10.8 → 32.6 |
+| marzban | land | 0.424 | 53.5 | 0.32 | 92 | 144 | 0.006 | 10.4 → 27.1 |
+| marzban | xb | **1.126** | 49.5 | 0.98 | 73 | 64 | 0.018 | 10.4 → **11.8** |
+| marzban | **xbtnc μ=1** | **0.422** | 53 | 0.33 | 103 | 136 | 0.007 | 10.5 → 27.2 |
+| marzban | xbtnc μ=0 | 0.424 | 53.5 | 0.33 | 103 | 135 | 0.007 | 10.4 → 27.0 |
+
+- **The defect is gone.** With the Marzban set the buffer is back to 27 µM, and the Ca transient
+  is back to T-World's own (0.42 µM, TTP 53 ms instead of 1.13 µM). With the human set the
+  transient is now *lower* than Land's (0.41 µM): permissive units hold Ca λ× tighter, so TnC
+  takes up 30 instead of 27 µM. Beat-to-beat drift of the Ca peak is < 0.3 % (λ = 10).
+- **μ = 0 reproduces Land's Ca exactly** (same buffer). Force still differs from `'land'`
+  because the switch is driven by C rather than by free Ca.
+- **The cost at μ = 1 is relaxation.** RT50 is 149 vs 106 ms with the human set: Ca leaves the
+  permissive (held) units at koff/λ = 7.9 /s, so C, and with it the switch, decays slowly. This
+  is the expected sign. Whether TnC Ca dissociation limits cardiac relaxation is the Davis &
+  Tikunova argument, and it is a property to fit, not a bug.
+- λ = 3 with the human set does not relax: the Ca-free leak `k_sw/λ` = 4.7 /s against `k_off` 5.1 /s
+  leaves 87 % of units permissive in diastole. λ is bounded below by relaxation (proposal §4).
+
+### 7.2 Steady-state force–pCa at SL 1.9 vs 2.2 µm: `RunTnCForcePCa.m`, [`results/tnc_lda.csv`](results/tnc_lda.csv), [`results/tnc_force_pca.png`](results/tnc_force_pca.png)
+
+Active force = F − F(pCa 9), Hill fit per SL. All 432 points are steady (relative drift < 1e-7
+over the last 0.5 s of 4 s).
+
+| thin filament | variant | pCa50 1.9 → 2.2 | **ΔpCa50** | Fmax 1.9 / 2.2 (kPa) |
+|---|---|---|---|---|
+| human | twoState (existing) | 6.356 → 6.465 | **0.109** | 44.8 / 63.6 |
+| human | TnC μ=1 λ=10 | 6.490 → 6.571 | 0.081 | 43.1 / 60.7 |
+| human | TnC μ=1 λ=30 | 6.401 → 6.484 | 0.083 | 44.1 / 62.5 |
+| human | TnC μ=0 λ=10 | 6.341 → 6.427 | 0.086 | 43.3 / 60.9 |
+| marzban | twoState (existing) | 5.279 → 5.353 | **0.074** | 43.9 / 62.9 |
+| marzban | TnC μ=1 λ=10 (default k_sw) | 6.047 → 6.029 | −0.018 | 1.4 / 3.1 ✗ |
+| marzban | TnC μ=1 λ=10, k_sw = k_on·25 µM | 6.607 → 6.710 | **0.103** | 40.9 / 55.4 |
+| marzban | TnC μ=0 λ=10, k_sw = k_on·25 µM | 6.273 → 6.352 | 0.079 | 41.1 / 55.6 |
+
+(The human set with `k_sw = k_on·25 µM` is permissive at pCa 9, so it has no Ca regulation and is
+not shown. See the csv.)
+
+**Emergent length-dependent TnC Ca binding** (μ = 1). At the same free Ca, C rises from SL 1.9 to
+2.2 by +50 % (human, pCa 6.6), +36 % (human λ = 30, pCa 6.4) and +25 % (Marzban, pCa 6.6–7.0). It
+vanishes at saturation (pCa 5) and is exactly 0 at μ = 0. This is the Hofmann & Fuchs 1987
+observation (more Ca on cardiac TnC at long length, dependent on XB attachment), and it comes out
+with no length parameter. It is also the mechanism behind Allen & Kentish's length-dependent
+myoplasmic Ca.
+
+### 7.3 What this answers
+
+1. **LDA is already in the model without any β₁, and it does not come from TnC.** The existing
+   twoState gives ΔpCa50 = 0.11 (human) / 0.07 (Marzban). That lies at the low end of the
+   0.1–0.2 literature range. It comes entirely from the length dependence of bound heads (overlap
+   + thick-filament recruitment) acting through "bound heads hold units on". This supports the
+   user's doubt: Land's explicit `β₁·(λ − 1)` ca50 shift is redundant here, because the XB model
+   carries its own length signal into the thin filament.
+2. **The thermodynamic TnC linkage adds at most ~0.02–0.03 pCa units.** Compare the Marzban
+   rescaled set at μ = 1 vs μ = 0 (0.103 vs 0.079): the linkage adds +0.024. With the human set
+   it adds nothing (0.081 vs 0.086). Driving the switch through a saturating C instead of linear
+   Ca costs about 0.02–0.03 of the existing LDA. Net, the TnC state leaves LDA where it was. It
+   makes the *buffer* length- and force-dependent, and that is what the closed loop needed.
+3. **Recommendation for the closed loop:** use `'xbtnc'` with μ = 1, not `'xb'`. It is the only
+   coupling where both the Ca transient (buffer) and the activation (switch) are right by
+   construction for any thin-filament set, and where the force→Ca feedback has the
+   experimentally observed sign. Any production use must refit `k_sw` (and λ, which is bounded
+   below by relaxation) together with the `tf_*` set. The default `k_sw` mapping fails for
+   Marzban. The tw1_isoT_xb refit (6.7 % rms) is the natural first test. It was not run here, and
+   no defaults or snapshots were changed.
+
+### 7.4 Using it
+
+```matlab
+P = loadParams('human_twitch_t1_isoT');
+P.CaModel = 'twoState';  P.CaInput = 'tworld';  P.CaPeriod = 1;  P.CaFirstBeat = 0.3;
+P.CaTworld = struct('coupling', 'xbtnc');
+P.CaTnC = struct('lambda', 10, 'mu', 1);          % Marzban set: add 'k_sw', tf_k_on*25
+P.odeRelTol = 1e-3;  P.Velocity = 0;
+P = getParams(P, [], true, false);  P.Vums = 0;  P.v = 0;
+[~, out] = evaluateModel(@dPUdT_CombinedTransitions, [0 3.3], P);
+% out.CaState(:, 1:3) = [N C Q]; out.CaState(:, 4:end) = T-World; Ca on TnC = 70 uM * C
+```
+
+Without T-World, `P.CaTnC.use = true` gives the same thin filament with any Ca input
+(`RunTnCForcePCa.m`). `getParams` warns once per set when it cannot regulate:
+`getParams:CaTnCLeak` (permissive at pCa 9, so raise λ) and `getParams:CaTnCCap` (cannot
+activate at pCa 4.5, so raise `k_sw`). The check classifies every set run here correctly:
+human λ = 3 and human `k_sw` = k_on·25 µM leak, Marzban with the default `k_sw` is capped, and
+human default and Marzban `k_sw` = k_on·25 µM pass.
