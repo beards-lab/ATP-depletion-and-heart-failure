@@ -26,6 +26,9 @@ for i = 1:numel(cfg.par)
         case 'tf',    th.(p.name) = v;
         case 'tw',    th.tw.(p.name) = v;     % T-World parameter (getDefaultParameters.m name), absolute
         case 'shift', th.shift = v;
+        case 'post'                           % force scale sigma (uN/kPa) sets the post compliance
+            th.sigma = v;
+            base.c_post = v*base.SL0/(cfg.post.k*cfg.post.L);  base.c_post_t0 = cfg.pre - 0.5;
     end
 end
 end

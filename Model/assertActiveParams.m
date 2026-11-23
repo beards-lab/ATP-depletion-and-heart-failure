@@ -155,6 +155,11 @@ if isfield(params0, 'CaModel') && ~strcmp(params0.CaModel, 'none')
         if isfield(params0, 'CaInput') && strcmp(params0.CaInput, 'const')
             active = [active, {'pCa'}];
         end
+    elseif strcmp(params0.CaModel, 'land')
+        active = [active, {'land_ca50', 'land_TRPN_n', 'land_koff', 'land_ku', 'land_nperm', 'land_perm50'}];
+        if isfield(params0, 'CaInput') && strcmp(params0.CaInput, 'const')
+            active = [active, {'pCa'}];
+        end
     end
 end
 

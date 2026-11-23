@@ -247,6 +247,8 @@ end
         'UseMaxwellDashpot', false, ...
         'mu_neg', '=mu', ...
         'mu2', 0, ...
+        'c_post', 0, ...           % um of SL per kPa: linear compliant boundary in series (EHT posts); the tissue length follows SL_cmd - c_post*Force. 0 = imposed length (default, byte-identical)
+        'c_post_t0', 0, ...        % s: the compliant boundary engages from this time (set it after the diastolic settling so the post deflection is referenced to the diastolic force)
         'ksrd2sr', 0, ...          % SRD→SR rate (s⁻¹); used when UseSuperRelaxed && UseSuperRelaxedADP
         'slope', 11000, ...        % A2 hopping rate per unit excess strain; used when UseA2AttachmentShift
         's_threshold_R', 0.0046, ... % positive strain threshold for A2 hopping (um)
@@ -304,6 +306,17 @@ end
     params0.tf_K_coop = 9.6846;   % cooperativity (-)
     params0.tf_k_on   = 101.185;  % N -> permissive, per unit Ca (1/(uM s))
     params0.tf_k_off  = 723.852;  % permissive -> N (1/s)
+    % CaModel = 'land': the Land 2017 human thin filament (TnC Ca binding +
+    % cooperative tropomyosin block), constants as in T-World's
+    % getContractionLand, 'intact' mode (ThirdParty/TWorld/model_TWorld.m).
+    params0.land_ca50     = 0.7645;   % TnC Ca50 (uM); skinned mode 2.5
+    params0.land_TRPN_n   = 1.65;     % TnC Hill coefficient (-)
+    params0.land_koff     = 78.54;    % TnC Ca off rate (1/s)
+    params0.land_ku       = 26.26;    % tropomyosin unblocking rate (1/s)
+    params0.land_nperm    = 2.036;    % tropomyosin cooperativity (-); skinned mode 2.2
+    params0.land_perm50   = 0.35;     % Ca_TRPN at half-permissive (-)
+    params0.land_beta1    = -2.4;     % length dependence of ca50 (uM per unit stretch): ca50 + beta1*min(0.2, SL/land_SLref - 1)
+    params0.land_SLref    = 2.2;      % SL (um, the tissue-length state) at Land's lambda = 1
     params0.datatable = [];
     
     
@@ -813,8 +826,8 @@ end
 function ca = buildCaLayer(params)
 % Resolve the Ca-activation switches into the numeric struct read by
 % dPUdT_CombinedTransitions / calciumActivation. Ids: model 0 none, 1 clamp,
-% 2 twoState, 3 myosim; input 1 const, 2 analytic, 3 signal, 4 tworld.
-    models = {'none', 'clamp', 'twoState', 'myosim'};
+% 2 twoState, 3 myosim, 4 land; input 1 const, 2 analytic, 3 signal, 4 tworld.
+    models = {'none', 'clamp', 'twoState', 'myosim', 'land'};
     inputs = {'const', 'analytic', 'signal', 'tworld'};
     model = find(strcmp(params.CaModel, models)) - 1;
     input = find(strcmp(params.CaInput, inputs));
@@ -850,6 +863,15 @@ function ca = buildCaLayer(params)
         case 3  % myosim: N_on = permissive fraction of all sites, starts fully off
             ca.nStates = 1;
             ca.x0 = 0;
+        case 4  % land: [Ca_TRPN, B (blocked fraction)], starts Ca-free and fully blocked
+            ca.nStates = 2;
+            ca.x0 = [0, 1];
+            ca.land = struct('ca50', params.land_ca50, 'n', params.land_TRPN_n, ...
+                'koff', params.land_koff, 'ku', params.land_ku, 'nperm', params.land_nperm, ...
+                'perm50', params.land_perm50, 'beta1', params.land_beta1, 'SLref', params.land_SLref);
+            % Land's blocking rate, normalised with its own steady-state XB constants
+            % (dr = 0.25, wfrac = 0.5: XSSS = 0.125, XWSS = 0.1875)
+            ca.land.kb = params.land_ku*params.land_perm50^params.land_nperm*0.5/(0.5 - 0.125 - 0.1875);
     end
     ca.idx = base + (1:ca.nStates);
 

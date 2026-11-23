@@ -1,0 +1,38 @@
+Starting parallel pool (parpool) using the 'local' profile ...
+Connected to parallel pool with 3 workers.
+[Warning: A worker aborted during execution of the parfor loop. The parfor loop will now run again on the remaining workers.] 
+[> In parallel.internal.parfor/ParforEngine/handleIntervalErrorResult (line 297)
+In parallel.internal.parfor/ParforEngine/getCompleteIntervals (line 240)
+In parallel_function>distributed_execution (line 746)
+In parallel_function (line 578)
+In parfinitedifferences
+In computeFinDiffGradAndJac
+In sfdnls (line 54)
+In snls (line 165)
+In lsqncommon (line 180)
+In lsqnonlin (line 280)
+In fitLand (line 36)
+In runFitBatch (line 7)] 
+
+                                            Norm of      First-order 
+ Iteration  Func-count      Resnorm            step       optimality
+     0          5          0.545005                             4.16
+     1         10         0.0929604        0.182722             1.23      
+     2         15         0.0165936       0.0916698            0.377      
+     3         20        0.00744178        0.395063            0.014      
+     4         25        0.00744178         1.70213            0.014      
+     5         30        0.00678178        0.425533             0.18      
+     6         35        0.00678178        0.476979             0.18      
+     7         40        0.00559561        0.106383           0.0247      
+     8         45        0.00559561        0.212766           0.0247      
+     9         50         0.0055397       0.0531916          0.00828      
+    10         55         0.0055397       0.0531916          0.00828      
+    11         60        0.00553917       0.0132979          0.00746      
+    12         65        0.00553917      0.00332448          0.00746      
+    13         70        0.00553917     0.000831119          0.00746      
+
+Local minimum possible.
+lsqnonlin stopped because the size of the current step is less than
+the value of the step size tolerance.
+
+DONE g4_valid cost 0.00563 factors [0.5663 0.3757 0.3357 0.3596]

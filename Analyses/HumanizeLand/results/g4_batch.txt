@@ -1,0 +1,29 @@
+Starting parallel pool (parpool) using the 'local' profile ...
+Connected to parallel pool with 3 workers.
+
+                                            Norm of      First-order 
+ Iteration  Func-count      Resnorm            step       optimality
+     0          5         0.0684972                             1.18
+     1         10         0.0349165         0.20994            0.553      
+     2         15         0.0231549        0.597302          0.00618      
+     3         20         0.0231549         1.05562          0.00618      
+     4         25         0.0231549        0.263905          0.00618      
+     5         30         0.0231549       0.0659762          0.00618      
+     6         35         0.0230818        0.016494            0.026      
+     7         40         0.0230085        0.016494           0.0288      
+     8         45         0.0229285        0.016494           0.0266      
+     9         50         0.0228248        0.016494           0.0118      
+    10         55         0.0226997       0.0329881           0.0332      
+    11         60         0.0225473       0.0329881            0.032      
+    12         65         0.0222641       0.0659762          0.00221      
+    13         70         0.0219466        0.131952           0.0466      
+    14         75         0.0210981        0.122368          0.00473      
+    15         80         0.0210981        0.263905          0.00473      
+    16         85         0.0207071       0.0659762           0.0158      
+
+Solver stopped prematurely.
+
+lsqnonlin stopped because it exceeded the iteration limit,
+options.MaxIterations = 1.500000e+01.
+
+DONE g4 cost 0.02087 factors [1.204 19.59 0.6309 2.098]

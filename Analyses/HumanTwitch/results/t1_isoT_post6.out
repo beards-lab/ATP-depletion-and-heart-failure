@@ -1,0 +1,8 @@
+RESULT t1_isoT_post6: rms 2.186 % | sigma 10.865 uN/kPa | Fdev 39.31 kPa | TTP 192/230  10->pk 133/176  RT50 179/152  RT90 303/243  W50 264/275 ms (model/data) | Ca->F lag 80 ms | act 71 % of sat (Fsat_dev 55.5 kPa) | gate pk 0.804 bound pk 0.248 SRX 0.351->0.084 | ATP net 2.634, R2T 2.634 /head/beat | drift -0.032 | shift +20.9 ms
+   r_iso      scale      0.1208   [k2,k_2,kah,kamh,ka,kd]
+   r_T        scale       5.175   [k2,k_2,kah,kamh,ka,kd,k1,k_1]
+   tf_k_on    tf          7.454   []
+   tf_k_off   tf          4.086   []
+   tf_K_coop  tf          18.08   []
+   shift      shift     0.02091   []
+   sigma      post        10.86   []

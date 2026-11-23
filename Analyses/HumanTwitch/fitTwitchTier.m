@@ -27,6 +27,7 @@ neval = 0;
             [base, th] = buildModel(cfg, x);
             fm = simHumanTwitch(base, th, tb);
             sig = max((fm'*Fd)/(fm'*fm), 0);
+            if isfield(th, 'sigma'), sig = th.sigma; end    % sigma is a fitted parameter (posts tiers)
             r = (sig*fm - Fd)/max(Fd);
         catch e
             r = 10*ones(size(Fd));  sig = NaN;

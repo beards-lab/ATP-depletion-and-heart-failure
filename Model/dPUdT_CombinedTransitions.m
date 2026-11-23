@@ -300,6 +300,16 @@ else
         else
             velHS = (Force - F_total)/params.mu_neg;
         end
+        if params.c_post > 0 && t >= params.c_post_t0
+            % Compliant boundary (e.g. EHT posts): a linear spring of compliance
+            % c_post (um of SL per kPa) in series, engaged from t = c_post_t0 (after
+            % the series element has taken up the diastolic load), so the tissue
+            % length follows SL = SL(t0) - c_post*(Force - Force(t0)). With
+            % dF/dt = Fp*dLSE/dt and dLSE/dt = vel - velHS this is solved exactly for vel:
+            Fp  = params.ekSE*params.kSE*max(abs(params.kSE*LSE), eps)^(params.ekSE - 1);
+            vel = (vel + params.c_post*Fp*velHS)/(1 + params.c_post*Fp);
+            dSL = vel;
+        end
         dLSEdt = vel - velHS;
     end
 end
@@ -397,7 +407,7 @@ end
 % state, byte-identical to the calibrated model.
 caOn = isfield(params, 'ca') && params.ca.model > 0;
 if caOn
-    [eff_Ca, dCa, diag_Ca] = calciumActivation(t, PU(params.ca.idx), p1_0 + p2_0 + p3_0, params, N_ov_geom);
+    [eff_Ca, dCa, diag_Ca] = calciumActivation(t, PU(params.ca.idx), p1_0 + p2_0 + p3_0, params, N_ov_geom, SL);
     ka_eff = ka_eff * eff_Ca(1);
 end
 RD1 = ka_eff*PD*N_overlap*f_lattice; % to loosely attachment state

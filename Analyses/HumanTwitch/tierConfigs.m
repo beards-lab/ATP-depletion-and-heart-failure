@@ -49,6 +49,15 @@ switch name
             case 't1_caSlow',  cfg.ca.opt.tau_r = 0.035;  cfg.ca.opt.t50 = 0.330;   % TTP ~120 ms, peak->50 % ~230 ms (slow edge)
             case 't1_caHiLvl', cfg.ca.opt.Cadia = 0.25;   cfg.ca.opt.Camax = 1.0;   % high levels (adult-clamp-like), diastolic/peak ratio 0.25
         end
+    case {'t1_isoT_post4', 't1_isoT_post6', 't1_isoT_post8', 't1_isoT_post55'}
+        % t1_isoT on the Curi Bio "12x" posts (1.92 uN/um), tissue length 4/6/8 mm between them: the
+        % post compliance c_post = sigma*SL0/(k*L) needs sigma, so sigma is a FREE parameter here
+        % (type 'post') instead of the closed-form scale. Warm start: t1_isoT + PostsEHT's sigma.
+        % post55: the real Plate 6 geometry (Mantarray Mini, post spacing 5.5 mm), warm from post6.
+        cfg.fixedScale = fixed(pi_, 0.3);
+        Lmm = struct('t1_isoT_post4', 4, 't1_isoT_post6', 6, 't1_isoT_post8', 8, 't1_isoT_post55', 5.5);
+        cfg.post = struct('k', 1.92, 'L', 1e3*Lmm.(name));
+        cfg.par = [hum, tf, P('sigma', 'post', {}, log10(1), log10(2000), log10(10), true)];  cfg.maxIter = 40;
     case 't2a_Pi'
         cfg.par = [hum, P('r_Pi', 'scale', pi_, log10(0.1), log10(1), log10(0.3), true), tf];
     case 't2b_SRX'
@@ -153,6 +162,15 @@ switch name
         cfg = warm(cfg, fullfile(res, 't1_isoT_fit.mat'));
     case {'tw1_isoT', 'tw1_isoT_xb'}
         cfg = warm(cfg, fullfile(res, 't1_isoT_fit.mat'));
+    case {'t1_isoT_post4', 't1_isoT_post6', 't1_isoT_post8'}
+        cfg = warm(cfg, fullfile(res, 't1_isoT_fit.mat'));
+        f = fullfile(here, '..', 'HumanizeLand', 'results', 'posts_eht.mat');
+        if exist(f, 'file')
+            E = load(f, 'C', 'Ls');  j = find(E.Ls == cfg.post.L, 1);
+            if ~isempty(j), cfg.par(end).x0 = log10(E.C{j}.sig); end
+        end
+    case 't1_isoT_post55'
+        cfg = warm(cfg, fullfile(res, 't1_isoT_post6_fit.mat'));      % incl. sigma
     case 'tw2_caH'
         f = fullfile(res, 'tw1_isoT_fit.mat');  if ~exist(f, 'file'), f = fullfile(res, 't1_isoT_fit.mat'); end
         cfg = warm(cfg, f);

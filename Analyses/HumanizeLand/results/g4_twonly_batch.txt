@@ -1,0 +1,48 @@
+Starting parallel pool (parpool) using the 'local' profile ...
+Connected to parallel pool with 3 workers.
+{Error using ode15s
+Out of memory.
+
+Error in evaluateModel (line 372)
+        [t,PU, te, ye, ie] = ode15s(fcn,tspan,PU0, opts, params);
+
+Error in xbProtocols>evalJob (line 107)
+[~, o] = evaluateModel(fcn, ts, p);
+
+Error in xbProtocols>runJobs (line 101)
+        else, outs{k} = evalJob(jobs{k}{:}); end
+
+Error in xbProtocols (line 62)
+outs = runJobs(jobs, par);
+
+Error in fitLand>fitResid (line 51)
+X = xbProtocols(scaleCore(P0, cfg, x), PR, xo);
+
+Error in fitLand>@(x)fitResid(x,P0,cfg,PRf,xf,Lref,logFile,name) (line 29)
+resid = @(x) fitResid(x, P0, cfg, PRf, xf, Lref, logFile, name);
+
+Error in finDiffEvalAndChkErr
+
+Error in parfinitedifferences
+
+Error in computeFinDiffGradAndJac
+
+Error in sfdnls (line 54)
+        computeFinDiffGradAndJac(x,funfcn,confcn,valx, ...
+
+Error in snls (line 165)
+    [A,findiffevals] = sfdnls(xcurr,fvec,Jstr,group,alpha,funfcn,l,u,...
+
+Error in lsqncommon (line 180)
+            snls(funfcn,xC,lb,ub,flags.verbosity,options,defaultopt,initVals.F,initVals.J,caller, ...
+
+Error in lsqnonlin (line 280)
+    lsqncommon(funfcn,xCurrent,lb,ub,options,defaultopt,optimgetFlag,caller,...
+
+Error in fitLand (line 36)
+    [xopt, ~, ~, ~, ~, ~, J] = lsqnonlin(resid, x0, cfg.lb(:), cfg.ub(:), o);
+
+Error in runFitBatch (line 7)
+F = fitLand(name);
+} 
+ERROR: MATLAB error Exit Status: 0x00000001

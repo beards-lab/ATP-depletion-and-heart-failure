@@ -6,6 +6,7 @@ tfine = (0:0.0025:1)';
 [base, th] = buildModel(cfg, x);
 [fm, S] = simHumanTwitch(base, th, tfine);
 fmd = interp1(tfine, fm, tb);  sig = max((fmd'*Fd)/(fmd'*fmd), 0);
+if isfield(th, 'sigma'), sig = th.sigma; end      % sigma is a fitted parameter (posts tiers)
 r = (sig*fmd - Fd)/max(Fd);
 R.name = cfg.name;  R.x = x;  R.par = cfg.par;  R.ssr = sum(r.^2);  R.rms = sqrt(mean(r.^2));
 R.sigma = sig;  R.fm = fm;  R.tfine = tfine;  R.S = S;  R.r = r;  R.tb = tb;  R.Fd = Fd;

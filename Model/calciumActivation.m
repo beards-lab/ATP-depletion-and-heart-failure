@@ -1,4 +1,4 @@
-function [eff, dCa, diag] = calciumActivation(t, xCa, bound, params, Nov)
+function [eff, dCa, diag] = calciumActivation(t, xCa, bound, params, Nov, SL)
 %CALCIUMACTIVATION  Ca source + thin-filament activation, as effectors on the XB cycle.
 %
 %   [EFF, DCA, DIAG] = CALCIUMACTIVATION(T, XCA, BOUND, PARAMS, NOV) is called once
@@ -59,6 +59,16 @@ function [eff, dCa, diag] = calciumActivation(t, xCa, bound, params, Nov)
 %       UseOverlapFactor the RHS applies Nov, and the gate is (N_on - bound)/Nov.
 %       At Nov = 1 the model reduces exactly to twoState with N = 1 - N_on, except
 %       for the gate normalisation (1 - bound) vs (Nov - bound) = the same at Nov = 1.
+%                              4 land     : the Land 2017 human thin filament as in
+%                                            T-World (getContractionLand, intact mode),
+%                                            two states [Ca_TRPN, B]:
+%         dCa_TRPN = koff*((Ca/ca50)^n*(1 - Ca_TRPN) - Ca_TRPN)
+%         dB       = kb*min(100, Ca_TRPN^(-nperm/2))*Pu - ku*Ca_TRPN^(nperm/2)*B
+%         Pu = max(0, 1 - B - bound),  gate = Pu/(1 - bound)
+%       Land's own attached fraction XW + XS is replaced by BOUND. Length
+%       dependence: ca50 + land_beta1*min(0.2, SL/land_SLref - 1), SL = the
+%       tissue-length state (Land's lambda). Constants land_* in getParams.
+%     SL      tissue length (um), read by 'land' only
 %
 %   See also: getParams, caTransient, tworldCaLayer, dPUdT_CombinedTransitions
 
@@ -96,6 +106,20 @@ switch ca.model
         else
             eff = Pu/Nov;
         end
+        diag = [Ca, eff];
+
+    case 4  % land: Land 2017 thin filament (TnC + tropomyosin block), Ca in uM, t in s
+        Ca = caSource(t, ca, xCa);
+        L  = ca.land;
+        cT = min(1, max(0, xCa(1)));
+        B  = min(1, max(0, xCa(2)));
+        Pu = max(0, 1 - B - bound);                     % Land's XU: unblocked and unbound
+        ca50 = L.ca50 + L.beta1*min(0.2, SL/L.SLref - 1);   % Land's lambda = tissue length / reference
+        dcT = L.koff*((Ca/ca50)^L.n*(1 - cT) - cT);
+        dB  = L.kb*min(100, cT^(-L.nperm/2))*Pu - L.ku*cT^(L.nperm/2)*B;
+        dCa = [dcT; dB];
+        dA  = dcT;                                      % TnC Ca flux, as T-World's buffer
+        eff = Pu/max(1 - bound, eps);
         diag = [Ca, eff];
 end
 
