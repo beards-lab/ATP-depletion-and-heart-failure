@@ -213,7 +213,7 @@ if tt < 0
     return;
 end
 tms  = 1e3*mod(tt, ca.T);                 % ms since the beat onset: the stimulus is on for tms <= stimDur
-ydot = model_TWorld(tms, y(:), 1, tw.args{:});
+ydot = tw.model(tms, y(:), 1, tw.args{:});
 if tw.coupling >= 3
     % 'xb' / 'xbtnc': the troponin Ca flux is this model's thin filament, not Land's
     % Ca_TRPN: dBuf = dA (permissive fraction, 'xb') or dC (Ca-bound TnC, 'xbtnc').
