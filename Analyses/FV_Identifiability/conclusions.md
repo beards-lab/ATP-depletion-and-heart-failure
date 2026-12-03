@@ -1,6 +1,6 @@
 # FV_Identifiability: can the model be identified from the Beard2022 isovelocity data alone?
 
-**Issue:** #88 · **Status:** findings · **Authors:** Claude (AI agent) for fjezek · **Reviewed by:** not yet · **Date:** 2026-11-10
+**Issue:** #88 · **Status:** findings · **Authors:** Claude (AI agent) for fjezek · **Reviewed by:** not yet · **Date:** 2026-11-10 (§5 added 2026-11-11) · **Last rewritten:** 2026-12-03 (§5: one invalid profile point; §6: the model's 4/8 ratios)
 **Data:** `data/Beard2022/` (untracked), 12 mouse-trabecula preparations, 24 isovelocity records (8 mM n = 12, 4 mM n = 6, 2 mM n = 6), baseline-subtracted with the #75 loader. Compared with the slack battery of the Paper-1 objective (pooled 8 mM, n = 3).
 **Model:** `robust1_seed` + fit A (k2 power gate) as it stands. No model change, no refit, no objective change.
 
@@ -126,14 +126,15 @@ No parameter is identified by the battery and missed by the records, so the prof
 | `k_pas` | ×2 | 1.2 | 694 | +6,933 | 120 | 86 | +165 |
 | `kSE_M` | ×0.5 | 1.5 | 407 | −5,329 | 257 | 164 | +38 |
 | `kSE_M` | ×2 | 1.5 | 745 | +6,320 | 257 | 344 | +532 |
-| `PieceWiseStrainDep2X__2` | ×0.5 | 1.7 | 1.06·10⁶ | +1.46·10⁶ | 733 | 4,973 (28 features lost) | +4,874 |
+| `PieceWiseStrainDep2X__2` | ×0.5 | 1.7 | **invalid** (1.06·10⁶) | (+1.46·10⁶) | 733 | **invalid** (4,973; 28 features lost) | (+4,874) |
 | `PieceWiseStrainDep2X__2` | ×2 | 1.7 | 2,464 | −16,401 | 733 | 146 | +192 |
 
 For scale, the incumbent's total misfit is about 44,600 on the records (384 elements) and about 200 on the battery (95 elements).
 
-- **The linear verdict does not survive a real ×2 move.** Directions the Fisher information calls nearly free for the records (1–2 χ² units) move them by 220–2,500, and in one case by 10⁶. The linear compensation is not a compensation at this amplitude. Whether a non-linear one exists can only be answered by a refit.
+- **One point is invalid.** `PieceWiseStrainDep2X__2 ×0.5` puts the second knot of the strain-dependence curve at 0.0164, below the third at 0.0247 (incumbent 0.0329 and 0.0245). The knots swap, `pchip` pairs the heights with other positions and the curve changes shape, so the move of 10⁶ and the 28 lost battery features are an artefact of the parameterisation, not evidence about the linear verdict. The row stays in the table for the record and is used nowhere below.
+- **The linear verdict does not survive a real ×2 move.** Directions the Fisher information calls nearly free for the records (1–2 χ² units) move them by 220–2,500 in the five valid points. The linear compensation is not a compensation at this amplitude. Whether a non-linear one exists can only be answered by a refit.
 - **For the battery the prediction holds to within a factor of 3** for `k_pas` and `kSE_M` (37–344 against 120–257).
-- **The two data sets pull in different directions.** Three of the six points lower the misfit to the records by 6–37 % (2,800–16,400 of 44,600) and raise the battery's by 6–97 % (12–192 of about 200). The incumbent is far from the records' optimum, and a fit to the records would give a different parameter set from the battery fit.
+- **The two data sets pull in different directions.** Three of the five valid points lower the misfit to the records by 6–37 % (2,800–16,400 of 44,600) and raise the battery's by 6–97 % (12–192 of about 200). The incumbent is far from the records' optimum, and a fit to the records would give a different parameter set from the battery fit.
 
 The final numbers of §1–4 come from `analyzeFvid.py`, a Python twin of `AnalyzeFvid.m`, because MATLAB could not start when the Jacobian runs finished (online-licence hang). It reproduces the MATLAB feature vectors on 23,424 values to 4·10⁻¹³ and writes the inputs of `RunFvidProfile.m`.
 
@@ -170,7 +171,7 @@ Order-balanced ATP effect (A = √(r_8first · r_lowFirst), ρ = rundown of the 
 
 ![rundown](figures/audit_rundown.png)
 
-**This refines #75 and #78.** With running order as a fixed effect the 4 mM miss of the k2 gate at 2–3 ML/s is 4–12 sem (model 0.894 / 0.843 against 0.763 ± 0.011 / 0.750 ± 0.025), not "about 3, not separable from rundown". The model tracks the low-ATP-first preparations. If the rundown sat entirely in the second record of the low-first preparations, the gap would shrink to 0.03–0.05. The data cannot tell these apart.
+**This refines #75 and #78.** With running order as a fixed effect the 4 mM miss of the k2 gate at 2–3 ML/s is 4–12 sem (model 0.893 / 0.852, each [ATP] on its own protocol as in the data, from `RunProtocolSwap.m`; against 0.763 ± 0.011 / 0.750 ± 0.025, that is 11.8 and 4.1 sem; on one protocol the model gives 0.81–0.82 at 3 ML/s, which would make the miss there 2.7 sem), not "about 3, not separable from rundown". The model tracks the low-ATP-first preparations. If the rundown sat entirely in the second record of the low-first preparations, the gap would shrink to 0.03–0.05. The data cannot tell these apart.
 
 **Protocol difference, in the model** (8 mM model on the low-ATP protocol ÷ on its own): 1.00 up to 2 ML/s, 1.04 at 3, 1.25 at 4. The 4/8 ratio at 3 ML/s is 0.85 as measured and 0.81–0.82 on one protocol; 2/8 is 0.69 against 0.57–0.67. The effect comes from the model's post-step slack, which the data do not show, so its size in the muscle is unknown.
 
