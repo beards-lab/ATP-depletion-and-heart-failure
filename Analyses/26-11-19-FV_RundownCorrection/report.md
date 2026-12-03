@@ -1,6 +1,6 @@
 # Rundown correction of the Beard2022 F–V data
 
-Issue #92 · 2026-11-19, review round 2026-11-25 (sections 7 to 9) · drafted by Claude (AI agent) · data only, no simulation
+Issue #92 · 2026-11-19, review round 2026-11-25 (sections 7 to 9), last rewritten 2026-12-03 (bottom line items 4 and 5, sections 4 and 7, deviations) · drafted by Claude (AI agent) · data only, no simulation
 
 ## Bottom line
 
@@ -8,10 +8,10 @@ Issue #92 · 2026-11-19, review round 2026-11-25 (sections 7 to 9) · drafted by
 2. **A speed-dependent rundown is not supported at 0–3 ML/s** (it fits worse by the information criteria; the five factors are 0.85–0.92 with a standard error of 0.05 each). **Above 3 ML/s the loss is not proportional** (section 8). Within preparations, order-balanced, the second record reads +0.1, +0.7 and +0.6 kPa against the first at 4, 5 and 6 ML/s, where the factor 0.88 predicts −0.6, −0.4 and −0.2 kPa. The whole ramp plateau is higher, with the same baseline and ramp speed, so it is not a reading artefact. It sits in the 8 mM records run after low ATP (about +2 kPa, 3 % of the isometric force); low-ATP records run after 8 mM show −0.4 kPa.
 3. **Within a record the drift is small**, −1 to +4 % of the hold force over the seven cycles, and correcting for it adds little. Dividing by the hold does not remove the between-record rundown: the 1.10 Lo hold runs down by 1–4 %, the F–V points by 12 %.
 4. **The pooled 8 mM curve in normalised units does not change** (each preparation was already scaled by its own 8 mM isometric force). What changes is the spread, the low-ATP curves and the ATP ratios:
-   - between-preparation spread at 2 ML/s: 8 mM 11 % → 4 %, 4 mM 18 % → 4 %, 2 mM 45 % → 21 %;
+   - between-preparation spread at 2 ML/s, on the same fitted scale without and with the factor: 8 mM 5.9 → 4.3 %, 4 mM 9.2 → 3.9 %, 2 mM 26 → 21 %. Against the one-point scale of #75 the spread was 11, 18 and 45 %; most of that fall comes from the scale resting on ten points per preparation instead of one, not from the rundown factor;
    - 4/8 ratio at 2 ML/s: 0.67 (8 mM first) and 0.87 (4 mM first) → **0.76 in both orders**, 0.763 ± 0.009;
    - the 2 mM curve is 3–9 % lower than the uncorrected one.
-5. **Rundown per preparation is readable once the ATP effect is taken as common to a pair** (section 7). The six 4 mM preparations agree: 0.87–0.92. The six 2 mM preparations do not: 0.72–1.10, and two of them show no rundown. The same preparations stand out at 0.5–1 ML/s, where the ATP effect is small, at 2–3 ML/s and in the hold (r = 0.78 and 0.69), so the differences are real (F test p = 0.0004). A factor per preparation does not narrow the pooled curves further.
+5. **Rundown per preparation is readable once the ATP effect is taken as common to a pair** (section 7). The six 4 mM preparations agree: 0.87–0.92. The six 2 mM preparations do not: 0.72–1.10, and two of them show no rundown. The same preparations stand out at 0.5–1 ML/s, where the ATP effect is small, at 2–3 ML/s and in the hold (r = 0.78 and 0.69), so the differences are real (F test p = 0.0004). A factor per preparation, with the scale refitted, leaves the pooled means where they are (within 1 %) and narrows the spread in places: 8 mM at 0–1 ML/s (12 → 7 %, 9 → 5 %, 6 → 4 %) and 2 mM at 1–3 ML/s (21 → 15 % at 2 ML/s); 4 mM does not change.
 6. **What the design still cannot separate:** rundown by time from an after-effect of the low-ATP exposure (the high-speed offset of item 2 may be exactly that); a preparation's rundown from a preparation's own force response to low ATP, if that response is the same at all speeds; and, within a record, time from speed.
 
 7. **The points above 3 ML/s should not be used for Vmax or for exact model fitting** (section 9). The force there is 2–7 kPa, the non-scaling part is about 2 kPa, and the three ways of estimating the fresh curve differ by 6, 12 and 20 % of the 8 mM force at 4, 5 and 6 ML/s. Vmax is set by exactly these points: a Hill fit to the 8 mM curve gives 4.9 ML/s on 0–3 ML/s and 6.8 ML/s on 0–6 ML/s, and the effect of ATP on Vmax changes from none (first records only: 6.45 at 8 mM, 6.51 at 2 mM) to −13 % (factor plus offset: 6.83, 5.93).
@@ -46,6 +46,7 @@ Averaging fresh and run-down records gives something worse than fresh (the PI, #
   | M4 | M1p plus the hold term |
 
 - **Deviation from the plan:** "a continuous decay in time or in cumulative work" was not fitted as such. Within a record time is a function of speed (same order in all records), so it is collinear with g; the hold term (M3) is the form of it that the data can identify. The time between the two records of a preparation is not in the files.
+- **Deviations from Plan step 1** (added 2026-12-03): the within-record drift was not fitted as linear or exponential in time; it is read as the hold before cycle 7 over the hold before cycle 1. The final 1.00 Lo hold is not used (the isometric point takes the hold before cycle 7). The drift is reported as a mean per [ATP] and running position, not per record, and the effect of hold-normalisation as one residual sd for all [ATP], not one number per level.
 - **Corrected data:** F / exp(f0) / 0.881 for second records (M1). The unit is the preparation's fresh 8 mM isometric force.
 - **Uncorrected reference:** #75's scale, each preparation divided by its own 8 mM isometric force, whichever record that was.
 
@@ -114,8 +115,8 @@ Force in units of the fresh 8 mM isometric force, mean ± sem over records; CV b
 | 6 | 0.052 ± 0.008 | 0.051 ± 0.007 | 53 → 48 % | 0.029 ± 0.009 | 0.030 ± 0.011 | 78 → 88 % | 0.035 ± 0.011 | 0.031 ± 0.006 | 76 → 51 % |
 
 - **8 mM means do not move.** The uncorrected scale divides each preparation by its own 8 mM isometric force, so rundown cancels in the 8 mM curve's shape. In kPa the uncorrected 8 mM pool is about 6 % below fresh, since half its records are second records.
-- The 8 mM spread at the isometric point goes from 0 to 12 % only because it is no longer the normalising point. From 1 ML/s up the spread falls, because the scale now rests on ten points per preparation instead of one.
-- **The low-ATP curves are where the correction matters**: their spread falls two- to four-fold up to 2 ML/s.
+- The 8 mM spread at the isometric point goes from 0 to 12 % only because it is no longer the normalising point. From 1 ML/s up the spread falls, mostly because the scale now rests on ten points per preparation instead of one. The table's *before* is the one-point scale of #75, so it mixes the two effects. On one kind of scale (fitted, without and with the factor) the spread at 0 / 0.5 / 1 / 2 / 3 ML/s goes 14 → 12, 12 → 9, 11 → 6, 5.9 → 4.3, 7.0 → 8.5 % at 8 mM; 6.5 → 6.2, 10 → 4.3, 11 → 4.3, 9.2 → 3.9, 11 → 13 % at 4 mM; 11 → 13, 7.4 → 7.9, 9.3 → 9.9, 26 → 21, 31 → 27 % at 2 mM.
+- **The 4 mM curve is where the factor narrows the pool most**: its spread at 0.5–2 ML/s falls from about 10 to 4 % on one scale. At 2 mM the factor changes the spread little (26 → 21 % at 2 ML/s); there it moves the means (3–9 % lower).
 - Power (force × speed), corrected: 8 mM 0.46, 0.67, 0.66, 0.65, 0.50 at 0.5–4 ML/s; 4 mM 0.44, 0.63, 0.49, 0.49, 0.28; 2 mM 0.44, 0.59, 0.39, 0.37, 0.23. The 8 mM plateau from 1 to 3 ML/s stays; the 2 mM power is 6–9 % lower than uncorrected.
 
 ### 5. ATP ratios by order
@@ -181,7 +182,7 @@ Method: for each preparation, log(second/first) at each speed minus (or plus) th
 - **The differences are real.** One factor against one per preparation: F(9, 84) = 3.82, p = 0.0004. Between preparations the 0.5–1 ML/s reading correlates with the 2–3 ML/s reading (r = 0.78; 0.67 without preparation 9) and with the hold (r = 0.69).
 - **Why this is rundown and not the ATP effect:** the ATP effect grows with speed (2/8 = 0.95 at 0.5 ML/s, 0.56 at 3 ML/s). A preparation with a stronger ATP effect would stand out at 2–3 ML/s and not at 0.5–1 ML/s. The preparations stand out equally in both bands. What it cannot rule out is a preparation whose force responds to low ATP by the same factor at every speed.
 - **Between preparations in kPa** (records run second over records run first, different preparations): 8 mM 0.80 ± 0.07 at v = 0 and 0.79 ± 0.05 at 1 ML/s; 4 mM 1.12 ± 0.13 and 0.99 ± 0.08; 2 mM 0.98 ± 0.08 and 0.87 ± 0.15. The rundown shows in the 8 mM records only. With a force scale that varies 13 % between preparations, three or six per group resolve it no better than this.
-- **A factor per preparation does not improve the pooled curves.** Means change by less than 1 %; the spread at 2 ML/s goes 4.3 → 7.8 % (8 mM), 3.9 → 4.3 % (4 mM) and 21.4 → 20.7 % (2 mM). The single factor stays the correction; the table says which preparations it fits badly (8, 9, 11).
+- **A factor per preparation leaves the pooled means unchanged and narrows part of the spread** (recomputed 2026-12-03 with the scale and the F–V shape refitted under each preparation's own factor; the earlier version reused the scale of the one-factor model and read 4.3 → 7.8 % at 8 mM). Means change by less than 1 %. Spread, one factor → per preparation, at 0 / 0.5 / 1 / 2 / 3 ML/s: 8 mM 11.7 → 7.1, 9.0 → 4.7, 6.1 → 3.9, 4.3 → 4.3, 8.5 → 9.4 %; 4 mM 6.2 → 6.4, 4.3 → 4.8, 4.3 → 4.8, 3.9 → 4.4, 12.7 → 11.6 %; 2 mM 13.4 → 19.6, 7.9 → 7.8, 9.9 → 6.3, 21.4 → 14.5, 26.5 → 19.7 %. The refitted scales differ from the one-factor ones by 0.89–1.11. For the means the single factor is enough; for the errors of the 8 mM and 2 mM targets the per-preparation factor is tighter, under its assumption that the ATP effect is common to a pair. The table says which preparations the single factor fits badly (8, 9, 11).
 
 ### 8. Why one factor fails above 3 ML/s (review round, 2026-11-25)
 
@@ -290,7 +291,7 @@ The errors at 4–6 ML/s are 7–25 % of the force at 8 mM and 16–48 % at low 
 
 | Criterion | Result |
 |---|---|
-| Within-record drift per record; does hold-normalisation remove it | Drift −1.2 % (8 mM), 0.0 % (4 mM), +3.6 % (2 mM). Hold-normalisation improves the fit slightly (residual sd 0.114 → 0.112) and does not carry the between-record rundown (hold 0.96–0.99, F–V 0.88). |
+| Within-record drift per record; does hold-normalisation remove it | Drift −1.2 % (8 mM), 0.0 % (4 mM), +3.6 % (2 mM). Hold-normalisation improves the fit slightly (residual sd 0.114 → 0.112) and does not carry the between-record rundown (hold 0.96–0.99, F–V 0.88). Not done as planned: drift fit in time, drift per record, a number per ATP level (deviations in Method). |
 | Factor model with three rundown forms, residual sd and an information criterion | Section 2: one factor, per speed, per preparation, and the hold term in place of a decay in time. |
 | What the design can and cannot separate | Section 3. |
 | Corrected F–V and P–V with standard errors; spread before and after | Section 4. |

@@ -134,6 +134,17 @@ for a = as
         fprintf(' %4.1f   %.3f +- %.3f   %5.1f  | %.3f +- %.3f   %5.1f  | %.3f      %.3f\n', vAll(j), mean(x), std(x)/sqrt(numel(x)), 100*std(x)/mean(x), mean(z), std(z)/sqrt(numel(z)), 100*std(z)/mean(z), vAll(j)*mean(x), vAll(j)*mean(z));
     end
 end
+% the same fitted scale without a rundown term (M0): what the scale alone does to the spread
+f00 = M(1).b(1:nP);  T.F0 = T.F./exp(f00(T.prep));
+fprintf('\n== Between-preparation CV (%%) on one kind of scale: fitted scale without rundown (M0) -> fitted scale with the factor (M1)\n');
+for a = as
+    fprintf('%d mM, v = %s:', a, mat2str(vAll));
+    for j = 1:numel(vAll)
+        m = T.atp == a & T.v == vAll(j);
+        fprintf('  %.1f -> %.1f', 100*std(T.F0(m))/mean(T.F0(m)), 100*std(T.Fc(m))/mean(T.Fc(m)));
+    end
+    fprintf('\n');
+end
 fprintf('8 mM corrected: records run first against run second (mean), v = %s\n   first  %s\n   second %s\n', mat2str(vAll), ...
     mat2str(round(arrayfun(@(v) mean(T.Fc(T.atp == 8 & T.slot == 1 & T.v == v)), vAll), 3)), mat2str(round(arrayfun(@(v) mean(T.Fc(T.atp == 8 & T.slot == 2 & T.v == v)), vAll), 3)));
 fprintf('8 mM uncorrected (#75 scale): first %s\n                             second %s\n', ...

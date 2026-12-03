@@ -82,7 +82,14 @@ for a = [8 4 2]
     end
 end
 % curves with a factor per preparation (0-3 ML/s reading)
-f0 = S0.f0;
+% The scale and the F-V shape are refitted with each preparation's own factor as a fixed offset
+% (M0's design: scale per preparation + g(v, ATP), on the 0-3 ML/s points). Reusing the scale of the
+% one-factor model would leave the first records as they are there.
+use = T.v <= 3;  offP = rAll(T.prep(use)).*(T.slot(use) == 2);
+X0 = double(T.prep(use) == 1:nP);
+for a = [8 4 2], for v = [0 0.5 1 2 3], if ~(a == 8 && v == 0), X0(:, end+1) = T.atp(use) == a & T.v(use) == v; end, end, end %#ok<SAGROW>
+bP = X0\(log(T.F(use)) - offP);  f0 = bP(1:nP);
+fprintf('\nscale refitted with the factor per preparation: exp(f0 - f0 of the one-factor model) = %s\n', mat2str(round(exp(f0 - S0.f0)', 3)));
 T.Fp = T.F./exp(f0(T.prep))./exp(rAll(T.prep).*(T.slot == 2));
 fprintf('\n== Corrected with a factor per preparation against the single factor: mean and CV (%%) by [ATP]\n');
 for a = [8 4 2]
