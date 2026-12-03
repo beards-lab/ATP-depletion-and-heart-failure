@@ -16,7 +16,7 @@ diary(logf);
 
 vNom = [6 1 3 5 0.5 4 2];                 % recorded order of the cycles
 nC = numel(vNom); nR = numel(D);
-[hold0, Lpre, Lpost, Lmin, tOn, tRead, tRamp, vMeas, Lread] = deal(nan(nR, nC));
+[hold0, Lpre, Lpost, Lmin, tOn, tRead, tRamp, vMeas, Lread, tStepEnd, slopeRel, Fread] = deal(nan(nR, nC));
 [Lfirst, Lend, sdHold] = deal(nan(nR, 1));
 for k = 1:nR
     t = D(k).t; L = D(k).L;
@@ -27,7 +27,16 @@ for k = 1:nR
     for c = 1:nC
         t0 = R.tStart(c);
         Lpre(k, c)  = median(L(t >= t0 - 20 & t < t0 - 1));        % hold before the step
-        Lpost(k, c) = mean(L(t >= t0 + 1.25 & t <= t0 + 1.75));    % 1.5 ms after onset
+        % End of the step: the ramp line (fitted 1-2 ms after onset) taken where the length first
+        % reaches it (within 0.002 Lo). Reading the length at a fixed time after onset would add a
+        % piece of the ramp, v x that time, to the step.
+        wr = t >= t0 + 1 & t <= t0 + 2;  pr = polyfit(t(wr) - t0, L(wr), 1);
+        ws = find(t >= t0 - 1 & t <= t0 + 1);
+        ie = ws(find(L(ws) <= polyval(pr, t(ws) - t0) + 0.002, 1));
+        tStepEnd(k, c) = t(ie) - t0;  Lpost(k, c) = polyval(pr, tStepEnd(k, c));
+        % force slope at the read (kPa/ms over tCross +- 1.5 ms), relative to the force read above the slack baseline
+        wf = abs(t - R.tCross(c)) <= 1.5;  pf = polyfit(t(wf) - R.tCross(c), D(k).F(wf), 1);
+        Fread(k, c) = R.Fx(c) - R.F0(c);  slopeRel(k, c) = 100 * pf(1) / Fread(k, c);   % % of the read force per ms
         seg = t >= t0 & t <= R.tSlack(c) + 60;
         Lmin(k, c)  = min(L(seg));
         tOn(k, c) = t0; tRead(k, c) = R.tCross(c) - t0; tRamp(k, c) = R.tSlack(c) - t0;
@@ -42,7 +51,7 @@ T1 = table(lab, Lfirst, sdHold, min(Lpre, [], 2), max(Lpre, [], 2), Lend, min(Lm
     'VariableNames', {'record', 'hold_first', 'sd', 'hold_min', 'hold_max', 'hold_v0', 'slack_min', 'slack_max'});
 disp(T1);
 
-fprintf('\n== 2. Step size per record (hold before the step minus length 1.5 ms after onset, Lo), columns v = %s ML/s\n', mat2str(vS));
+fprintf('\n== 2. Step size per record (hold before the step minus the length at the end of the step, Lo), columns v = %s ML/s\n', mat2str(vS));
 step = Lpre - Lpost;
 disp(array2table(round(step(:, ord), 4), 'RowNames', cellstr(lab), 'VariableNames', compose('v%g', vS)));
 
@@ -58,7 +67,7 @@ end
 
 fprintf('\n== 4. Within one preparation: low-ATP record minus its 8 mM record\n');
 preps = unique({D.prep}, 'stable');
-dStep = nan(numel(preps), nC); dHold = dStep; dRead = dStep; dRamp = dStep; dLread = dStep; dMin = dStep; dOn = dStep;
+dStep = nan(numel(preps), nC); dReadE = dStep; sLow = dStep; s8 = dStep; lowATP = nan(numel(preps), 1); dHold = dStep; dRead = dStep; dRamp = dStep; dLread = dStep; dMin = dStep; dOn = dStep;
 plab = strings(numel(preps), 1);
 for p = 1:numel(preps)
     i8 = find(strcmp({D.prep}, preps{p}) & [D.atp] == 8); iL = find(strcmp({D.prep}, preps{p}) & [D.atp] ~= 8);
@@ -67,6 +76,8 @@ for p = 1:numel(preps)
     dRead(p, :) = tRead(iL, ord) - tRead(i8, ord); dRamp(p, :) = tRamp(iL, ord) - tRamp(i8, ord);
     dLread(p, :) = Lread(iL, ord) - Lread(i8, ord); dMin(p, :) = Lmin(iL, ord) - Lmin(i8, ord);
     dOn(p, :) = tOn(iL, ord) - tOn(i8, ord);
+    dReadE(p, :) = (tRead(iL, ord) - tStepEnd(iL, ord)) - (tRead(i8, ord) - tStepEnd(i8, ord));   % step end to read
+    sLow(p, :) = slopeRel(iL, ord); s8(p, :) = slopeRel(i8, ord); lowATP(p) = D(iL).atp;
 end
 vn = compose('v%g', vS);
 fprintf('step size difference (Lo):\n');            disp(array2table(round(dStep, 4), 'RowNames', cellstr(plab), 'VariableNames', vn));
@@ -82,7 +93,7 @@ for a = [8 4 2]
     m = atp == a;
     st = median(step(m, ord), 1); du = median(tRamp(m, ord), 1); vv = median(vMeas(m, ord), 1);
     fprintf('%d mM: step   %s\n      dur ms %s\n      v ML/s %s\n      L end  %s\n', a, mat2str(round(st, 3)), ...
-        mat2str(round(du, 1)), mat2str(round(vv, 3)), mat2str(round(median(Lpre(m, ord), 1) - st - vv .* du / 1000, 3)));
+        mat2str(round(du, 1)), mat2str(round(vv, 3)), mat2str(round(median(Lpre(m, ord), 1) - st - vv .* (du - median(tStepEnd(m, ord), 1)) / 1000, 3)));
 end
 
 fprintf('\n== 6. The lab''s own summary columns: iso-V Length per v, by record (Lo)\n');
@@ -90,6 +101,24 @@ for k = 1:nR
     S = sortrows(D(k).summary, 'v');
     fprintf('%-34s v %s  Liso %s\n', lab(k), mat2str(S.v'), mat2str(round(S.Liso', 4)));
 end
+
+fprintf('\n== 7. Does the earlier read of the low-ATP protocol bias the force? First-order estimate from the data.\n');
+fprintf('Force slope at the read (%% of the read force per ms, over the read +- 1.5 ms), the shift of the read time\n');
+fprintf('(step end to read, low-ATP record minus its 8 mM record, ms), and their product: the change of the low-ATP\n');
+fprintf('force, in %%, that the earlier read alone accounts for (negative = the low-ATP force is read low).\n');
+fprintf('The larger step itself (a deeper trough at the same time after the step) is not in this estimate.\n');
+for a = [4 2]
+    m = lowATP == a;  b = sLow(m, :) .* dReadE(m, :);
+    fprintf('%d mM pairs (n = %d), v = %s ML/s\n', a, sum(m), mat2str(vS));
+    fprintf('  slope, low-ATP record  %s\n', mat2str(round(mean(sLow(m, :), 1), 2)));
+    fprintf('  slope, 8 mM record     %s\n', mat2str(round(mean(s8(m, :), 1), 2)));
+    fprintf('  read-time shift (ms)   %s\n', mat2str(round(mean(dReadE(m, :), 1), 2)));
+    fprintf('  bias of low-ATP force  %s %%\n', mat2str(round(mean(b, 1), 1)));
+    fprintf('    sd over preparations %s\n', mat2str(round(std(b, 0, 1), 1)));
+    fprintf('    min .. max           %s .. %s\n', mat2str(round(min(b, [], 1), 1)), mat2str(round(max(b, [], 1), 1)));
+end
+fprintf('step duration from the onset mark to the end of the step (ms), median by [ATP]: 8 mM %s | 4 mM %s | 2 mM %s\n', ...
+    mat2str(round(median(tStepEnd(atp == 8, ord), 1), 2)), mat2str(round(median(tStepEnd(atp == 4, ord), 1), 2)), mat2str(round(median(tStepEnd(atp == 2, ord), 1), 2)));
 diary off;
 
 %% Figure: commanded length around each cycle onset, all 24 records

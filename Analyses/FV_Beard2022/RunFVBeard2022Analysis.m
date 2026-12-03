@@ -335,7 +335,7 @@ for a = [4 2]
     bal = sqrt(mean(r(first8)) * mean(r(~first8)));
     plot(x0 + [-0.3 0.3], bal * [1 1], '-', 'Color', col(ia, :), 'LineWidth', 2, 'DisplayName', sprintf('data %d/8 mM, order-balanced', a));
     plot(x0 + [-0.3 0.3], mean(rm) * [1 1], 'k--', 'LineWidth', 1.5, 'DisplayName', sprintf('model %d/8 mM', a));
-    PR = [PR; table(a, mean(r(first8)), mean(r(~first8)), bal, std([r(first8) - mean(r(first8)); r(~first8) - mean(r(~first8))]) / sqrt(numel(r)), ...
+    PR = [PR; table(a, mean(r(first8)), mean(r(~first8)), bal, sqrt(sum([r(first8) - mean(r(first8)); r(~first8) - mean(r(~first8))].^2, 'all') / (numel(r) - 2)) / sqrt(numel(r)), ...
         mean(rm), 'VariableNames', {'ATP', 'r8first', 'rLowFirst', 'balanced', 'semBalanced', 'model'})]; %#ok<AGROW>
 end
 yline(1, 'k:', 'HandleVisibility', 'off'); set(gca, 'XTick', [1 2], 'XTickLabel', {'4 / 8 mM', '2 / 8 mM'}); xlim([0.4 2.6]); ylim([0 1.4]);

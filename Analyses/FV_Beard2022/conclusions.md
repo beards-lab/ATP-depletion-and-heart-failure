@@ -1,6 +1,6 @@
 # FV_Beard2022: the incumbent against the full Beard/Baker 2022 isovelocity dataset (8 / 4 / 2 mM)
 
-**Issue:** #75 · **Status:** done, revised after the PI review of 2026-11-09 · **Authors:** Claude (AI agent) for fjezek · **Reviewed by:** fjezek · **Date:** 2026-11-05, revised 2026-11-10
+**Issue:** #75 · **Status:** done, revised after the PI review of 2026-11-09 · **Authors:** Claude (AI agent) for fjezek · **Reviewed by:** fjezek · **Date:** 2026-11-05, revised 2026-11-10 · **Last rewritten:** 2026-12-03 (§2b caveats and standard errors; §5 step sizes and the data estimate of the protocol effect)
 **Data:** `data/Beard2022/` (untracked; `data/` is gitignored). 12 mouse-trabecula preparations (C57BL/6J per the paper; the lab should confirm), 2021-05-11 to 06-30, the dataset behind Beard, …, Baker, *Reduced cardiac muscle power with low ATP simulating heart failure*, Biophys J 2022.
 **Model:** `robust1_seed` (the Paper-1 incumbent, as in `Analyses/PooledFitFigures`). 2 mM uses fit A, the k2 power gate with R2 ×0.54. **4 mM is that gate's power law evaluated at 4 mM** (R2 ×0.735): an interpolation through the 2 mM point with nothing tuned at 4 mM. The concentration-driven nucleotide set (ADP/Pi/rigor) was not run. Nothing was refitted.
 
@@ -127,19 +127,19 @@ Mean power at each measured speed:
 | 2 mM data (n = 6) | 0.47 | 0.62 | 0.43 | 0.41 | 0.25 | 0.22 | 0.21 |
 | 2 mM model | 0.45 | 0.57 | 0.44 | 0.34 | 0 | 0 | 0 |
 
-- **At 8 mM the measured power is flat from 1 to 3 ML/s** (0.66–0.67) and the model's is not: it peaks at 1 ML/s (0.63) and has lost a quarter by 3 ML/s (0.50). This is the same 0.04–0.05 F_ref force gap as §1, but in power it is a missing plateau, not a small offset.
-- **Low ATP removes that plateau.** At 2–3 ML/s the 4 and 2 mM records give 0.41–0.49 against 0.66 at 8 mM, while at 0.5–1 ML/s the three levels agree within 0.05. The ATP effect on power is a loss of the high-speed half of the curve.
-- **Peak power** (largest of the seven measured speeds, 1 ML/s in the median preparation at every ATP level) is 0.70 ± 0.02 at 8 mM against a model 0.63.
+- **At 8 mM the measured power is flat from 1 to 3 ML/s** (0.66–0.67) and the model's is not: it peaks at 1 ML/s (0.63) and has lost a fifth by 3 ML/s (0.50). This is the same 0.04–0.05 F_ref force gap as §1, but in power it is a missing plateau, not a small offset.
+- **Low ATP removes that plateau, with a caveat on its size.** At 2–3 ML/s the 4 and 2 mM records give 0.41–0.49 against 0.66 at 8 mM, while at 0.5–1 ML/s the three levels agree within 0.06. These are the speeds where the ATP ratio also carries the running order (§2, §4, #92) and the larger pre-ramp step of the low-ATP protocol (§5), so the size of the drop is not clean. The part that is free of the protocol difference is at 5–6 ML/s, where the two protocols are identical: there the low-ATP power is still about 40 % lower (0.38 → 0.22 at 5 ML/s, 0.31 → 0.18–0.21 at 6 ML/s). The ATP effect on power is a loss of the high-speed half of the curve.
+- **Peak power** (largest of the seven measured speeds, 1 ML/s in the median preparation at every ATP level) is 0.70 ± 0.02 (sem, n = 12) at 8 mM against a model 0.63.
 - **Peak power paired within a preparation**, low ATP over 8 mM:
 
 | | 8 mM first | low ATP first | order-balanced | model |
 |---|---|---|---|---|
 | 4 / 8 mM | 0.79 | 1.05 | 0.91 ± 0.03 | 0.97 |
-| 2 / 8 mM | 0.77 | 0.93 | 0.84 ± 0.04 | 0.90 |
+| 2 / 8 mM | 0.77 | 0.93 | 0.84 ± 0.05 | 0.90 |
 
-The model under-predicts the loss of peak power by 0.05–0.06, which is 1.4–1.9 standard errors of the order-balanced mean. The running order moves the ratio by more than the ATP level does (#92).
+The model under-predicts the loss of peak power by 0.05–0.06, which is 1.2–1.7 standard errors of the order-balanced mean (0.032 and 0.048, from the spread within each order, 4 degrees of freedom), so it is not resolved. The running order moves the ratio by more than the ATP level does (#92).
 
-The speeds are coarse around the peak (0.5, 1, 2 ML/s), so peak power and its speed are lower bounds on the true maximum; no curve was fitted.
+Two biases act on this peak, in opposite directions. The speeds are coarse around it (0.5, 1, 2 ML/s), so a measured point lies at or below the true maximum. And the peak is the largest of seven noisy points per preparation, which reads high: the mean of the per-preparation peaks is 0.70 at 8 mM, the peak of the mean curve 0.67. The second bias is larger where the curve is flat (8 mM, 1–3 ML/s) than where one speed dominates (low ATP), so it lowers the low-ATP / 8 mM ratios somewhat. With a flat plateau the speed of the peak carries no information. No curve was fitted.
 
 ### 3. Traces
 
@@ -202,25 +202,37 @@ Question: is the larger step at 4 and 2 mM in every record and both running orde
 
 | v (ML/s) | 0.5 | 1 | 2 | 3 | 4 | 5 | 6 |
 |---|---|---|---|---|---|---|---|
-| step, 8 mM (n = 12) | 0.011 | 0.021 | 0.042 | 0.043 | 0.054 | 0.065 | 0.066 |
-| step, 4 and 2 mM (n = 12) | 0.021 | 0.031 | 0.052 | 0.053 | 0.064 | 0.065 | 0.066 |
-| difference, min to max | 0.0099–0.0102 | 0.0100–0.0101 | 0.0099–0.0102 | 0.0099–0.0102 | 0.0097–0.0100 | −0.0001–0.0001 | −0.0002–0.0001 |
-| ramp shorter by (ms) | 19.4–19.6 | 10.3–10.4 | 5.0 | 3.3 | 2.45 | 0 | 0 |
+| step, 8 mM (n = 12) | 0.010 | 0.020 | 0.040 | 0.040 | 0.050 | 0.060 | 0.060 |
+| step, 4 and 2 mM (n = 12) | 0.021 | 0.031 | 0.051 | 0.051 | 0.060 | 0.060 | 0.060 |
+| difference, min to max | 0.0102–0.0106 | 0.0099–0.0104 | 0.0099–0.0103 | 0.0099–0.0105 | 0.0098–0.0105 | −0.0001–0.0003 | −0.0005–0.0006 |
+| ramp shorter by (ms) | 19.35–19.6 | 10.3–10.4 | 5.0 | 3.3 | 2.45 | 0 | 0 |
 
-Within one [ATP] and running order the step sizes agree to 0.0005 Lo or better across preparations. In the six preparations where the low-ATP record ran first, the larger step came first and the smaller second, so the difference follows the [ATP], not the order or the time on the rig.
+The step is the hold before it minus the length at its end, where the end is the point at which the length first reaches the ramp line (rewritten 2026-12-03: the earlier table read the length 1.5 ms after onset, which added up to 0.006 Lo of ramp to every step). Read this way the steps are round numbers. Within one [ATP] and running order they agree to 0.002 Lo or better across preparations (0.003 at 6 ML/s). In the six preparations where the low-ATP record ran first, the larger step came first and the smaller second, so the difference follows the [ATP], not the order or the time on the rig.
 
-**It is not an Lo offset.** An Lo set slightly off would shift every length of the record. Nothing else moves:
+**It is not an Lo offset.** An Lo set slightly off would shift every length of the record. Nothing else moves (the lengths are in units of Lo, so this shows that the difference is confined to the step; whether Lo itself was set at a sarcomere length of 2.0 µm cannot be read from these records):
 
 - The hold before each of the seven steps is 1.1002–1.1004 Lo in all 24 records, and the two records of a preparation agree to 0.0001 Lo.
 - The final hold is 1.0000 Lo in all 24. The slack minimum is 0.794–0.799 Lo and differs by at most 0.003 Lo within a preparation, with either sign.
 - The length at the force read differs by at most 0.0003 Lo within a preparation.
 - The cycles at 5 and 6 ML/s, in the same continuous record, are identical to 0.0002 Lo and 0.05 ms.
 
-**It was programmed.** The difference is 0.0100 Lo in five cycles and zero in two, the same in 12 preparations over seven weeks, and each ramp is shorter by exactly 0.01 Lo / v, so that every ramp ends at the same length (0.983–0.989 Lo) as at 8 mM. That is a second protocol file, used for 4 and 2 mM. The step seems capped near 0.065 Lo, which the 5 and 6 ML/s cycles already reach at 8 mM. The lab's own summary columns agree with two versions: the `iso-V Length` is 1.0005 / 1.0010 / 1.0021 Lo at 0.5 / 1 / 4 ML/s on every 8 mM sheet and 1.0000–1.0002 on every low-ATP sheet.
+**It was programmed.** The difference is 0.0100 Lo in five cycles and zero in two, the same in 12 preparations over seven weeks, and each ramp is shorter by about 0.01 Lo / v (within 0.7 ms), so that every ramp ends at the same length (0.989–0.992 Lo) as at 8 mM. That is a second protocol file, used for 4 and 2 mM. The step is capped at 0.06 Lo, which the 5 and 6 ML/s cycles already reach at 8 mM; at low ATP the 4 ML/s cycle reaches it too. The lab's own summary columns agree with two versions: the `iso-V Length` is 1.0005 / 1.0010 / 1.0021 Lo at 0.5 / 1 / 4 ML/s on every 8 mM sheet and 1.0000–1.0002 on every low-ATP sheet.
 
 **Whether it was intended as a design choice is not in the files.** The workbooks carry no note (headers only), and the reason for a larger step at low ATP is not stated anywhere we hold. A plausible reason is that a larger step brings the force to its isovelocity level sooner when cross-bridge detachment is slower, but that is a guess. It stays a question for the Baker lab (#43).
 
-**Does it matter?** For model against data, no: each simulation is driven by its own record. For the measured ATP ratio the data cannot say, because no preparation was run on both protocols at one [ATP]. The model can (`Analyses/FV_Identifiability/conclusions.md` §6): the 8 mM model on the low-ATP protocol gives the same force as on its own up to 2 ML/s (within 0.2 %), 4 % more at 3 ML/s and 25 % more at 4 ML/s. So the ratios at 0.5–2 ML/s are clean, 5 and 6 ML/s are clean by construction, and 3 and 4 ML/s carry a protocol effect. That estimate is the model's, and the model redevelops force too slowly after the step (#77), so it is more likely an upper bound than a lower one.
+**Does it matter?** For model against data, no: each simulation is driven by its own record. For the measured ATP ratio the data cannot say, because no preparation was run on both protocols at one [ATP]. The model can (`Analyses/FV_Identifiability/conclusions.md` §6): the 8 mM model on the low-ATP protocol gives the same force as on its own up to 2 ML/s (within 0.2 %), 4 % more at 3 ML/s and 25 % more at 4 ML/s. So the ratios at 0.5–2 ML/s are clean, 5 and 6 ML/s are clean by construction, and 3 and 4 ML/s carry a protocol effect. That estimate is the model's, and the model goes slack after the step where the data do not (#77), so neither its size nor its sign can be relied on.
+
+**A first estimate from the data alone** (added 2026-12-03, `RunProtocolByATP.m` section 7). The low-ATP force is read sooner after the step: 5.0 ms sooner at 2 ML/s, 3.4 ms at 3 ML/s, 2.5 ms at 4 ML/s. If the force were still changing at the read, that alone would shift it. The force slope at the read (over ± 1.5 ms, per record) times that shift gives the change of the low-ATP force that the earlier read accounts for, mean ± sem over the six preparations of a pair:
+
+| v (ML/s) | 1 | 2 | 3 | 4 |
+|---|---|---|---|---|
+| 4 mM pairs | +3 ± 5 % | +2 ± 5 % | +6 ± 5 % | −1 ± 12 % |
+| 2 mM pairs | +3 ± 1 % | −2 ± 2 % | +14 ± 6 % | +6 ± 4 % |
+
+- **Up to 2 ML/s no effect is detectable**, to within about 5 %.
+- **At 3 ML/s the low-ATP force may be read high**, by 6 to 14 % (1.4 and 2.2 standard errors): there the force is falling at the read (−2 and −4 % of the read force per ms at 4 and 2 mM), not rising, so an earlier read catches more of it. That is the same sign as the model's estimate, and it would mean the measured ATP effect at 3 ML/s is, if anything, understated.
+- **At 4 ML/s the estimate does not resolve anything**: the forces are small and the slopes scatter between preparations (−41 to +29 % at 4 mM).
+- It is a first-order estimate with wide errors. It extrapolates a slope from a 3 ms window over a 2.5–5 ms shift, and it leaves out the larger step itself, which could lower the force at a given time after the step. A preparation run on both protocols at one [ATP] is what would settle it.
 
 ## Did the expectation hold?
 
