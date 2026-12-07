@@ -14,3 +14,5 @@ same PR. Keep each entry to one or two sentences and name where it comes from.
 | **EGTA** | The calcium chelator that buffers free calcium in both solutions. Calcium moves through the preparation mostly bound to it. |
 | **rundown** | The loss of force from one contraction to the next in the same preparation. |
 | **time constant** | For diffusion out of the preparation: the time in which the amount left falls to 1/e (37 %), once the fast initial part is over (the slowest diffusion mode). |
+| **pre-activating solution** | The bath between relaxing and activating solution: no added calcium and little EGTA (about 0.5 mM), so that calcium is not chelated when the activating solution arrives. |
+| **slow limit / fast limit** (of washout) | The two extremes for the bath around the preparation: solution that does not move at all (slow), and solution stirred so well that its concentration holds right at the surface (fast). |

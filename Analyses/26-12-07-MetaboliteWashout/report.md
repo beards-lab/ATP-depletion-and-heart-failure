@@ -13,30 +13,30 @@ Yes at the 5 min of the protocol; nearly at 3 min; not safely at 1 min. The bath
 
 - **In a bath that does not move at all** (the slow limit), the fraction of the accumulated phosphate (Pi) still in the preparation is:
 
-  | Rest | Three thin preparations | Wide 11/19 preparation |
+  | Rest | Three thin preparations (87–111 µm wide) | Wide 11/19 preparation (220 µm) |
   |---|---|---|
   | 1 min | 0.9–1.5 % | 2.6 % |
   | 3 min | 0.3–0.5 % | 0.9 % |
   | 5 min | 0.2–0.3 % | 0.5 % |
   | 5 min, then 1 min in pre-activating solution | 0.002–0.004 % | 0.014 % |
 
-- **In concentration,** 5 min leaves at most 0.01 mM at the measured ATPase of rat trabeculae and at most 0.04 mM at the model's turnover; 1 min leaves up to 0.05 and 0.2 mM.
+- **In concentration,** the answer depends on how fast phosphate is made. At the ATP consumption measured in rat trabeculae (0.45 mM/s), 5 min leaves at most 0.01 mM and 1 min up to 0.05 mM. At the faster consumption of the cross-bridge model (2.1 mM/s), 5 min leaves at most 0.04 mM and 1 min up to 0.2 mM.
 - **With the bath concentration held at the surface** (perfect stirring, the fast limit), Pi leaves with a time constant of 1.0 to 2.1 s and less than 1 % is left after 4 to 9 s. Creatine phosphate, ATP and calcium carried by the EGTA buffer have time constants of 1.1–2.4 s, 1.9–4.2 s and 1.5–3.1 s.
 - **Measured check.** After the move back to relaxing solution, force falls within 3 s in all 13 contractions that develop active force. After the move into activating solution, force rises from 20 to 80 % in 0.8–1.5 s in the three thin preparations and in 3.1–6.6 s in the wide 11/19 preparation.
 - **The 11/19 preparation,** twice as wide as the others, keeps about three times the fraction of the thinnest one in a bath that does not move, and 1.5 times that of a preparation with the mean dimensions of the lab's 2022 paper (Beard et al. 2022).
 
-**Prediction** (from the issue's Plan): time constants of 1 to 2.5 s → held for a stirred bath (1.0–2.1 s). Less than 10⁻⁶ left after 1 min → held for a stirred bath only; in a bath that does not move it is 1–3 %. A force decay of seconds, not tens of seconds → held (about 1 s), but the fall is not a measure of diffusion.
+**Prediction** (from the issue's Plan): time constants of 1 to 2.5 s → held for a stirred bath (1.0–2.1 s). A fraction of less than 10⁻⁶ of the accumulated phosphate left after 1 min → held for a stirred bath only; in a bath that does not move it is 1–3 %. A force decay of seconds, not tens of seconds → held (about 1 s), but the fall is not a measure of diffusion.
 
 ## What it changes
-At the protocol's 5 min of rest plus the pre-activating step, phosphate carried over from the previous contraction is not a plausible cause of the force loss between contractions (rundown): less than 0.02 % of it is left. A rest of 1 min would not give that margin in an unstirred bath. The same calculation shows a second effect, outside this question: without stirring, phosphate builds up *during* a contraction to two to five times the stirred value. That belongs to the phosphate-accumulation work (#56). Decision asked: none.
+At the protocol's 5 min of rest plus the pre-activating step, phosphate carried over from the previous contraction is not a plausible cause of the force loss between contractions (rundown): less than 0.02 % of it is left. A rest of 1 min would not give that margin in an unstirred bath. The same calculation shows a second effect, outside this question: without stirring, phosphate builds up *during* a contraction to two to five times the stirred value. That belongs to the planned work on phosphate build-up during activation (issue #56, not started). Decision asked: none.
 
 ## Key figure
 ![In a bath that does not move, 0.9-2.6 % of the Pi is left after 1 min and 0.2-0.5 % after 5 min](figures/fig1_pi_left.png)
 
-Solid lines: fraction of the phosphate accumulated during a 14 s contraction that is still in the preparation, in a bath that does not move. Dashed lines: the same with the bath concentration held at the surface.
+Solid lines: fraction of the phosphate accumulated during a contraction (14 s in activating solution) that is still in the preparation, in a bath that does not move. Dashed lines: the same with the bath concentration held at the surface.
 
 ## Main caveat
-The real bath lies between the two limits, and where is not known. The slow limit is two-dimensional and has no convection at all; the transfer itself moves solution past the preparation, which only helps. The numbers also assume that phosphate does not bind inside the preparation.
+The real bath lies between the two limits, and where is not known. The slow limit lets phosphate spread only sideways from the preparation, not along it, and has no convection at all; the transfer itself moves solution past the preparation, which only helps. The numbers also assume that phosphate does not bind inside the preparation.
 
 ---
 
