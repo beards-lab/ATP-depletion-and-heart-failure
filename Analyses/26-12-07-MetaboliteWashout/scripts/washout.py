@@ -14,6 +14,7 @@ import numpy as np
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+from scipy.optimize import curve_fit
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "..", "results")
@@ -127,7 +128,8 @@ def t_cross(W, T, Dc, level, profile="uniform", which=0):
 
 # self-check against the circle, where the answers are known in closed form
 _c = Ellipse(100.0, 100.0)
-_m, _cc, _m0, _c0 = washout(100.0, 100.0, 1.0, 0.0, "production") if not _geo.update({(100.0, 100.0): _c}) else None
+_geo[(100.0, 100.0)] = _c
+_m, _cc, _m0, _c0 = washout(100.0, 100.0, 1.0, 0.0, "production")
 print("== self-check on a circle, R = 50 um: mu1*R^2 = %.4f (exact 5.7832), steady mean excess*8D/R^2 = %.4f (exact 1), centre*4D/R^2 = %.4f (exact 1)"
       % (_c.mu1 * 2500, _m0 * 8 / 2500, _c0 * 4 / 2500))
 
@@ -166,6 +168,13 @@ print("%-16s" % "prep" + "".join("%-22s" % s for s in D))
 for lab in order:
     L, W, T = dims[lab]
     print("%-16s" % lab + "".join("%-22s" % ("%.2f (%.2f-%.2f)" % (tau_slowest(W, T, d[1]), tau_slowest(W, T, d[2]), tau_slowest(W, T, d[0]))) for d in D.values()))
+print("== upper bound for an unstirred layer: 50 um of stagnant solution all round, with the lattice's D (ellipse W+100 x T+100)")
+for lab in order:
+    L, W, T = dims[lab]
+    print("%-16s Pi tau %.1f s (slow D %.1f s)  1%% left after %.0f s (slow D %.0f s)  left at 1 / 3 min, slow D: %.1e / %.1e" % (
+        lab, tau_slowest(W + 100, T + 100, D["Pi"][1]), tau_slowest(W + 100, T + 100, D["Pi"][0]),
+        t_cross(W + 100, T + 100, D["Pi"][1], 0.01, "production"), t_cross(W + 100, T + 100, D["Pi"][0], 0.01, "production"),
+        washout(W + 100, T + 100, D["Pi"][0], 60.0, "production")[0][0], washout(W + 100, T + 100, D["Pi"][0], 180.0, "production")[0][0]))
 print("== Pi after a contraction (steady production profile)")
 for r in pi_rows:
     print("%-16s %-8s tau %.2f s  excess mean/centre %.2f/%.2f mM per mM/s  1%% at %.1f s  0.1%% at %.1f s  left@1min %.1e" % (r[0], r[1], r[3], r[4], r[5], r[6], r[7], r[12]))
@@ -217,12 +226,30 @@ def analyse_log(path):
         r20 = cross_time(t, Fs, lv(0.2, B_rise, P_rise), ia, i_first, False)
         r50 = cross_time(t, Fs, lv(0.5, B_rise, P_rise), ia, i_first, False)
         r80 = cross_time(t, Fs, lv(0.8, B_rise, P_rise), ia, i_first, False)
+        # ---- had the force levelled when the first protocol started?
+        # late slope: change over the last second, as a fraction of the level reached
+        e0, e1 = i_first - int(0.5 / dt), i_first - int(0.05 / dt)
+        late = (np.median(Fs[e0:e1]) - np.median(Fs[e0 - int(1.0 / dt):e1 - int(1.0 / dt)])) / (P_rise - B_rise)
+        P_obs, reached, tau_late = P_rise, 1.0, np.nan
+        if late > 0.05:
+            # not levelled: extrapolate the plateau with P - A exp(-t/tau), fitted from half force on,
+            # and time the rise against the extrapolated plateau
+            i50 = np.searchsorted(t, r50)
+            tt, yy = t[i50:e1] - t[i50], Fs[i50:e1]
+            (Pf, Af, tf), _ = curve_fit(lambda x, P, A, tau: P - A * np.exp(-x / tau), tt, yy,
+                                        p0=(1.15 * P_obs, 0.6 * (P_obs - B_rise), 2.0),
+                                        bounds=([P_obs, 0.0, 0.2], [3 * P_obs, 3 * P_obs, 20.0]))
+            P_rise, tau_late, reached = Pf, tf, (P_obs - B_rise) / (Pf - B_rise)
+            def lvl_time(pc):
+                level = lv(pc, B_rise, Pf)
+                c = cross_time(t, Fs, level, ia, i_first, False)
+                return c if np.isfinite(c) else t[i50] - tf * np.log((Pf - level) / Af)
+            r20, r80 = lvl_time(0.2), lvl_time(0.8)
         # ---- fall: after the last perturbation
         j1 = min(len(t), i_last + int(25 / dt))
         B_fall = np.median(Fs[min(len(t) - 1, i_last + int(15 / dt)):j1]) if j1 - i_last > int(16 / dt) else np.percentile(Fs[i_last:j1], 5)
         # start of the fall = last time force is above 90 % of the level it recovered to
         seg = Fs[i_last + int(0.3 / dt):j1]
-        hi = np.where(seg > 0.0)[0]
         # recovered level: highest 0.5 s median after the protocol, before the fall
         P_fall = np.max(smooth(seg, 0.5 / dt)[:int(10 / dt)])
         above = np.where(seg > lv(0.9, B_fall, P_fall))[0]
@@ -230,7 +257,9 @@ def analyse_log(path):
         f80 = cross_time(t, Fs, lv(0.8, B_fall, P_fall), ib, j1, True)
         f50 = cross_time(t, Fs, lv(0.5, B_fall, P_fall), ib, j1, True)
         f20 = cross_time(t, Fs, lv(0.2, B_fall, P_fall), ib, j1, True)
-        res.append(dict(t_act=t[ia], P_rise=P_rise, B_rise=B_rise, rise_2080=r80 - r20, r50=r50,
+        f05 = cross_time(t, Fs, lv(0.05, B_fall, P_fall), ib, j1, True)
+        res.append(dict(f95=f05, t_act=t[ia], P_rise=P_rise, B_rise=B_rise, rise_2080=r80 - r20, r50=r50,
+                        late=late, reached=reached, tau_late=tau_late, P_obs=P_obs,
                         t_fall=t[ib], P_fall=P_fall, B_fall=B_fall, fall_8020=f20 - f80, f50=f50,
                         active_s=t[ib] - t[ia]))
     return t, Fs, res
@@ -245,17 +274,20 @@ for lab, folder in PREPS:
             if not (np.isfinite(r["fall_8020"]) and np.isfinite(r["rise_2080"])):
                 continue
             force_rows.append([lab, name, k + 1, r["t_act"], r["active_s"], r["P_rise"], r["P_fall"],
-                               r["rise_2080"], r["rise_2080"] / np.log(4), r["fall_8020"], r["fall_8020"] / np.log(4)])
+                               r["rise_2080"], r["rise_2080"] / np.log(4), r["fall_8020"], r["fall_8020"] / np.log(4),
+                               r["late"], r["reached"], r["tau_late"], r["f95"] - r["t_fall"]])
             traces.append((lab, name, t, Fs, r))
 with open(os.path.join(OUT, "force_times.csv"), "w", newline="") as f:
     w = csv.writer(f)
     w.writerow(["prep", "log", "contraction", "t_activation_s", "activated_for_s", "F_before_protocol_kPa",
-                "F_before_fall_kPa", "rise_20_80_s", "rise_tau_s", "fall_80_20_s", "fall_tau_s"])
+                "F_before_fall_kPa", "rise_20_80_s", "rise_20_80_over_ln4_s", "fall_80_20_s", "fall_80_20_over_ln4_s",
+                "late_rise_fraction_per_s", "fraction_of_plateau_reached", "late_rise_tau_s", "fall_complete_95pct_after_s"])
     w.writerows(force_rows)
 
 print("== force rise / fall per contraction")
 for r in force_rows:
-    print("%-6s %-34s #%d  act %.0f s  on for %.1f s  F %.0f/%.0f kPa  rise20-80 %.2f s  fall80-20 %.2f s" % (r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7], r[9]))
+    print("%-6s %-34s #%d  on for %.1f s  rise20-80 %.2f s  fall80-20 %.2f s  fall done (95 %%) after %.1f s  late rise %+.0f %%/s  plateau reached %.0f %%%s" % (
+        r[0], r[1], r[2], r[4], r[7], r[9], r[14], 100 * r[11], 100 * r[12], "  late tau %.1f s (extrapolated)" % r[13] if np.isfinite(r[13]) else ""))
 
 # predicted 80->20 time of the mean concentration after a step change of the bath
 pred = {}
@@ -265,6 +297,7 @@ for lab in order:
 print("== predicted 80->20 % time of the mean after a bath step, s (slow, central, fast D)")
 for lab in order:
     print("%-16s" % lab + "  ".join("%s %.2f/%.2f/%.2f" % (sp, *pred[lab][sp]) for sp in ("Pi", "Ca via EGTA", "ATP")))
+print("== centre against mean, Pi left at 1 min (slow D): " + "  ".join("%s %.1e/%.1e" % (r[0], r[-3], r[12]) for r in pi_rows if r[1] == "slow"))
 print("== measured medians per prep")
 med = {}
 for lab, _ in PREPS:
@@ -275,7 +308,7 @@ for lab, _ in PREPS:
     D_eq = D["Pi"][1] * pred[lab]["Pi"][1] / med[lab][1]
     print("%-6s n=%d rise20-80 %.2f s  fall80-20 %.2f s  diffusion-equivalent D of the fall: %.0f um2/s" % (lab, med[lab][2], med[lab][0], med[lab][1], D_eq))
     D_rise = D["Ca via EGTA"][1] * pred[lab]["Ca via EGTA"][1] / med[lab][0]
-    print("       diffusion-equivalent D of the rise (lower bound on the carrier's D): %.0f um2/s" % D_rise)
+    print("       diffusion-equivalent D of the rise: %.0f um2/s" % D_rise)
     med[lab] += (D_eq,)
 
 # ---------------------------------------------------------------- figures
@@ -321,7 +354,7 @@ for k, (lab, _) in enumerate(PREPS):
             ax.set_title("fall 80-20 %%: %.2f s" % med[lab][1], fontsize=9.5)
             ax.set_xlabel("time from the start of the fall (s)")
         ax.set_xlim(-1.5, 8); ax.set_ylim(-0.15, 1.3); ax.axhline(0, color="k", lw=0.5); ax.axhline(1, color="k", lw=0.5, ls=":")
-axs[0, 0].set_ylabel("force (1 = before the first protocol)"); axs[1, 0].set_ylabel("force (1 = before the fall)")
+axs[0, 0].set_ylabel("force (1 = plateau; extrapolated in 11/19)"); axs[1, 0].set_ylabel("force (1 = before the fall)")
 fig.suptitle("Force after the move into activating (top) and relaxing (bottom) solution, against diffusive exchange of a small solute" + chr(10) + "(black: mean concentration in the measured ellipse, D = 200 um2/s; band 100-400)", fontsize=10)
 fig.tight_layout(); fig.savefig(os.path.join(FIG, "fig2_force_rise_fall.png"), dpi=130); plt.close(fig)
 
@@ -335,10 +368,6 @@ for i, lab in enumerate(order):
     lo = [tau_slowest(W, T, D[s][2]) for s in sp_list]; hi = [tau_slowest(W, T, D[s][0]) for s in sp_list]
     ax.bar(x + (i - 2) * wbar, c, wbar, color=col[lab], label=lab,
            yerr=[np.array(c) - lo, np.array(hi) - c], error_kw=dict(lw=0.8, capsize=2))
-for lab, _ in PREPS:
-    i = order.index(lab)
-    ax.plot(3 + (i - 2) * wbar, med[lab][1] / np.log(4), "k*", ms=9, zorder=5)
-ax.plot([], [], "k*", ms=9, label="measured force fall\n(80-20 % time / ln 4)")
 ax.set_xticks(x); ax.set_xticklabels(sp_list); ax.set_ylabel("slowest-mode time constant (s)")
 ax.set_title("Every small solute equilibrates in seconds; the wide 11/19 prep is about 2x slower than 03/27", fontsize=10)
 ax.legend(fontsize=8, frameon=False)
