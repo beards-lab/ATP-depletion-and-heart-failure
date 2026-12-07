@@ -17,7 +17,7 @@ gives the repo's own values and wins where it says so.
 - **Local deviations from WORKFLOW.md:**
   - Type labels `science` and `objective` predate the shared label set and are still on open issues; they count as type labels until those issues are relabelled.
   - Analyses up to 2026-11 are undated `Analyses/<Name>/` folders with `conclusions.md` instead of `yy-mm-dd-Name/report.md`; leave them as they are.
-  - `Analyses/README.md` has no *Writing the report* section and there is no `Analyses/GLOSSARY.md` yet (both arrive with the first analysis started under v2.4.0, through the `analysis` skill). Until then the report rules in WORKFLOW.md *Analyses* apply as written there, and the reader is Filip.
+  - New analyses follow `Analyses/README.md` *Writing the report* (reader: Filip), `Analyses/TEMPLATE-report.md` and `Analyses/GLOSSARY.md` (added with #124). The index table keeps its older columns (Analysis, Status, One line, Conclusion).
 
 ## Overview
 
