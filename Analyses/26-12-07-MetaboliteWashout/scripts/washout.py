@@ -1,7 +1,8 @@
 """Metabolite washout between contractions (issue #124).
 
-Part 1: diffusion in an elliptical cross-section (axes W and T) with the bath concentration
-        held at the surface.
+Part 1: diffusion in an elliptical cross-section (axes W and T), (a) with the bath concentration
+        held at the surface (stirred bath, the fast limit) and (b) in a bath that does not move at
+        all (stagnant bath, the slow limit; this is the case of the unstirred microbaths).
 Part 2: force rise (bath -> activating) and force fall (activating -> relaxing) from the
         per-contraction log files, as measured equilibration times.
 
@@ -15,6 +16,8 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from scipy.optimize import curve_fit
+from scipy.integrate import solve_ivp
+import scipy.sparse as sp_
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "..", "results")
@@ -47,6 +50,9 @@ D = {
     "Ca, no buffer": (7.0, 14.0, 30.0),       # free Ca slowed by binding (contrast only)
 }
 REST_MIN = (1, 3, 5)
+D_BATH_PI = 800.0      # Pi in free solution, um^2/s (H2PO4- 880, HPO4-- 760 at 25 C)
+T_ACT = 14.0           # s in activating solution (13.7-14.9 s in the logs)
+T_PRE = 60.0           # s in pre-activating solution before the next activation (from the logs)
 
 
 def read_dims(folder):
@@ -126,6 +132,61 @@ def t_cross(W, T, Dc, level, profile="uniform", which=0):
     return hi
 
 
+class Stagnant:
+    """Ellipse (lattice, D_in) in a bath that does not move (D_out), on one quadrant of a
+    finite-volume grid: fine and uniform over the ellipse, stretched out to `far` um, no flux at the
+    far wall. Unknowns are concentrations; the lattice and the bath are given the same solute space."""
+    def __init__(self, W, T, D_in, D_out, far=5000.0, n=40):
+        a, b = W / 2.0, T / 2.0
+        def edges(s):
+            h = s / n
+            e = list(np.arange(0, int(1.3 * n) + 1) * h)
+            while e[-1] < far:
+                h *= 1.08; e.append(e[-1] + h)
+            return np.array(e)
+        ex, ey = edges(a), edges(b)
+        dx, dy = np.diff(ex), np.diff(ey)
+        xc, yc = 0.5 * (ex[1:] + ex[:-1]), 0.5 * (ey[1:] + ey[:-1])
+        nx, ny = len(dx), len(dy)
+        X, Y = np.meshgrid(xc, yc, indexing="ij")
+        self.inside = ((X / a) ** 2 + (Y / b) ** 2 < 1.0).ravel()
+        Dc = np.where(self.inside, D_in, D_out).reshape(nx, ny)
+        V = np.outer(dx, dy)
+        idx = np.arange(nx * ny).reshape(nx, ny)
+        # conductance of each face: harmonic mean of the two half cells
+        gx = dy[None, :] / (dx[:-1, None] / (2 * Dc[:-1, :]) + dx[1:, None] / (2 * Dc[1:, :]))
+        gy = dx[:, None] / (dy[None, :-1] / (2 * Dc[:, :-1]) + dy[None, 1:] / (2 * Dc[:, 1:]))
+        r = np.concatenate([idx[:-1, :].ravel(), idx[:, :-1].ravel()])
+        c = np.concatenate([idx[1:, :].ravel(), idx[:, 1:].ravel()])
+        g = np.concatenate([gx.ravel(), gy.ravel()])
+        N = nx * ny
+        A = sp_.coo_matrix((np.concatenate([g, g, -g, -g]), (np.concatenate([r, c, r, c]), np.concatenate([c, r, r, c]))), shape=(N, N)).tocsc()
+        self.M = (sp_.diags(1.0 / V.ravel()) @ A).tocsc()
+        self.w = np.where(self.inside, V.ravel(), 0.0); self.w /= self.w.sum()
+        self.N = N
+
+    def run(self, c0, t_end, t_eval, source=0.0):
+        q = source * self.inside
+        sol = solve_ivp(lambda t, y: self.M @ y + q, (0, t_end), c0, method="BDF", jac=lambda t, y: self.M,
+                        t_eval=t_eval, rtol=1e-5, atol=1e-10)
+        return sol.y
+
+    def rest(self, t_act=T_ACT, rests=(60.0, 180.0, 300.0), t_pre=T_PRE):
+        """Produce at unit rate for t_act in a bath that starts clean (activating solution), move to
+        a clean bath (relaxing solution), read the mean in the prep at `rests`; after the last one
+        move to another clean bath (pre-activating solution) for t_pre.
+        Returns the mean excess at the end of the contraction (s, per unit production), the
+        fractions of it left at `rests`, and the fraction left at the next activation."""
+        c = self.run(np.zeros(self.N), t_act, [t_act], source=1.0)[:, -1]
+        m0 = self.w @ c
+        c = c * self.inside                                   # fresh bath
+        y = self.run(c, rests[-1], list(rests))
+        left = (self.w @ y) / m0
+        c = y[:, -1] * self.inside                            # fresh bath again
+        nxt = (self.w @ self.run(c, t_pre, [t_pre])[:, -1]) / m0
+        return m0, left, nxt
+
+
 # self-check against the circle, where the answers are known in closed form
 _c = Ellipse(100.0, 100.0)
 _geo[(100.0, 100.0)] = _c
@@ -168,13 +229,33 @@ print("%-16s" % "prep" + "".join("%-22s" % s for s in D))
 for lab in order:
     L, W, T = dims[lab]
     print("%-16s" % lab + "".join("%-22s" % ("%.2f (%.2f-%.2f)" % (tau_slowest(W, T, d[1]), tau_slowest(W, T, d[2]), tau_slowest(W, T, d[0]))) for d in D.values()))
-print("== upper bound for an unstirred layer: 50 um of stagnant solution all round, with the lattice's D (ellipse W+100 x T+100)")
+# stagnant bath: check, then all preps
+_s = Stagnant(100.0, 100.0, 300.0, 3e5)
+_m0, _left, _ = _s.rest(t_act=60.0, rests=(1.0, 3.0))
+_ref = washout(100.0, 100.0, 300.0, np.array([1.0, 3.0]), "production")
+print("== self-check of the stagnant-bath grid, circle R = 50 um, bath diffusion made 1000x faster: excess %.3f s (held surface %.3f), left at 1 / 3 s %.3f / %.4f (held surface %.3f / %.4f)"
+      % (_m0, _ref[2], _left[0], _left[1], _ref[0][0], _ref[0][1]))
+stag_rows = []
+stag_curve = {}
+T_CURVE = np.concatenate([np.linspace(0.5, 10, 20), np.linspace(12, 300, 145)])
+print("== Pi in a bath that does not move (D in the bath %d um2/s; contraction %d s, then a clean bath)" % (D_BATH_PI, T_ACT))
 for lab in order:
     L, W, T = dims[lab]
-    print("%-16s Pi tau %.1f s (slow D %.1f s)  1%% left after %.0f s (slow D %.0f s)  left at 1 / 3 min, slow D: %.1e / %.1e" % (
-        lab, tau_slowest(W + 100, T + 100, D["Pi"][1]), tau_slowest(W + 100, T + 100, D["Pi"][0]),
-        t_cross(W + 100, T + 100, D["Pi"][1], 0.01, "production"), t_cross(W + 100, T + 100, D["Pi"][0], 0.01, "production"),
-        washout(W + 100, T + 100, D["Pi"][0], 60.0, "production")[0][0], washout(W + 100, T + 100, D["Pi"][0], 180.0, "production")[0][0]))
+    for tag, Dc in zip(("slow", "central", "fast"), D["Pi"]):
+        m0, curve, nxt = Stagnant(W, T, Dc, D_BATH_PI).rest(rests=tuple(T_CURVE))
+        left = curve[[list(T_CURVE).index(60.0 * m) for m in REST_MIN]]
+        if tag == "central":
+            stag_curve[lab] = curve
+        m_st = washout(W, T, Dc, 0.0, "production")[2]
+        late = np.pi * W * T / 4 / (4 * np.pi * D_BATH_PI * 300.0)   # line-source limit at 5 min
+        stag_rows.append([lab, tag, Dc, D_BATH_PI, m0, m0 / m_st] + list(left) + [nxt, late])
+        print("%-16s %-8s excess at the end %.2f s (%.2f x held surface)  left at 1 / 3 / 5 min: %.2f / %.2f / %.2f %%  at the next activation (5 min + %d s pre-activating): %.3f %%   [line-source limit at 5 min %.2f %%]"
+              % (lab, tag, m0, m0 / m_st, 100 * left[0], 100 * left[1], 100 * left[2], T_PRE, 100 * nxt, 100 * late))
+with open(os.path.join(OUT, "pi_washout_stagnant.csv"), "w", newline="") as f:
+    w = csv.writer(f)
+    w.writerow(["prep", "D_case", "D_lattice_um2_s", "D_bath_um2_s", "mean_excess_s", "excess_over_held_surface",
+                "mean_left_1min", "mean_left_3min", "mean_left_5min", "mean_left_next_activation", "line_source_limit_5min"])
+    w.writerows(stag_rows)
 print("== Pi after a contraction (steady production profile)")
 for r in pi_rows:
     print("%-16s %-8s tau %.2f s  excess mean/centre %.2f/%.2f mM per mM/s  1%% at %.1f s  0.1%% at %.1f s  left@1min %.1e" % (r[0], r[1], r[3], r[4], r[5], r[6], r[7], r[12]))
@@ -245,6 +326,13 @@ def analyse_log(path):
                 c = cross_time(t, Fs, level, ia, i_first, False)
                 return c if np.isfinite(c) else t[i50] - tf * np.log((Pf - level) / Af)
             r20, r80 = lvl_time(0.2), lvl_time(0.8)
+        # ---- without a fit: force before the first protocol against the highest isometric force
+        # later in the same contraction (0.5 s median, at least 0.5 s after a length change)
+        quiet = ~moved[i_first:i_last]
+        k5 = int(0.5 / dt)
+        quiet &= np.convolve(moved[i_first:i_last].astype(float), np.ones(k5), mode="full")[:i_last - i_first] == 0
+        Fq = smooth(Fs[i_first:i_last], 0.5 / dt)[quiet]
+        at_most = (P_obs - B_rise) / (max(Fq.max(), P_obs) - B_rise) if quiet.any() else np.nan
         # ---- fall: after the last perturbation
         j1 = min(len(t), i_last + int(25 / dt))
         B_fall = np.median(Fs[min(len(t) - 1, i_last + int(15 / dt)):j1]) if j1 - i_last > int(16 / dt) else np.percentile(Fs[i_last:j1], 5)
@@ -259,7 +347,7 @@ def analyse_log(path):
         f20 = cross_time(t, Fs, lv(0.2, B_fall, P_fall), ib, j1, True)
         f05 = cross_time(t, Fs, lv(0.05, B_fall, P_fall), ib, j1, True)
         res.append(dict(f95=f05, t_act=t[ia], P_rise=P_rise, B_rise=B_rise, rise_2080=r80 - r20, r50=r50,
-                        late=late, reached=reached, tau_late=tau_late, P_obs=P_obs,
+                        late=late, reached=reached, at_most=at_most, tau_late=tau_late, P_obs=P_obs,
                         t_fall=t[ib], P_fall=P_fall, B_fall=B_fall, fall_8020=f20 - f80, f50=f50,
                         active_s=t[ib] - t[ia]))
     return t, Fs, res
@@ -275,19 +363,20 @@ for lab, folder in PREPS:
                 continue
             force_rows.append([lab, name, k + 1, r["t_act"], r["active_s"], r["P_rise"], r["P_fall"],
                                r["rise_2080"], r["rise_2080"] / np.log(4), r["fall_8020"], r["fall_8020"] / np.log(4),
-                               r["late"], r["reached"], r["tau_late"], r["f95"] - r["t_fall"]])
+                               r["late"], r["reached"], r["tau_late"], r["f95"] - r["t_fall"], r["at_most"]])
             traces.append((lab, name, t, Fs, r))
 with open(os.path.join(OUT, "force_times.csv"), "w", newline="") as f:
     w = csv.writer(f)
     w.writerow(["prep", "log", "contraction", "t_activation_s", "activated_for_s", "F_before_protocol_kPa",
                 "F_before_fall_kPa", "rise_20_80_s", "rise_20_80_over_ln4_s", "fall_80_20_s", "fall_80_20_over_ln4_s",
-                "late_rise_fraction_per_s", "fraction_of_plateau_reached", "late_rise_tau_s", "fall_complete_95pct_after_s"])
+                "late_rise_fraction_per_s", "fraction_of_plateau_reached", "late_rise_tau_s", "fall_complete_95pct_after_s",
+                "fraction_of_later_isometric_max"])
     w.writerows(force_rows)
 
 print("== force rise / fall per contraction")
 for r in force_rows:
-    print("%-6s %-34s #%d  on for %.1f s  rise20-80 %.2f s  fall80-20 %.2f s  fall done (95 %%) after %.1f s  late rise %+.0f %%/s  plateau reached %.0f %%%s" % (
-        r[0], r[1], r[2], r[4], r[7], r[9], r[14], 100 * r[11], 100 * r[12], "  late tau %.1f s (extrapolated)" % r[13] if np.isfinite(r[13]) else ""))
+    print("%-6s %-34s #%d  on for %.1f s  rise20-80 %.2f s  fall80-20 %.2f s  fall done (95 %%) after %.1f s  late rise %+.0f %%/s  of later isometric max %.0f %%  plateau reached %.0f %%%s" % (
+        r[0], r[1], r[2], r[4], r[7], r[9], r[14], 100 * r[11], 100 * r[15], 100 * r[12], "  late tau %.1f s (extrapolated)" % r[13] if np.isfinite(r[13]) else ""))
 
 # predicted 80->20 time of the mean concentration after a step change of the bath
 pred = {}
@@ -314,22 +403,21 @@ for lab, _ in PREPS:
 # ---------------------------------------------------------------- figures
 col = {"03/27": "#1b6ca8", "04/03": "#d1495b", "04/10": "#3a8f5c", "11/19": "#8e5ea2", "Beard 2022 mean": "#555555"}
 
-# Fig 1: Pi left vs time
-fig, ax = plt.subplots(figsize=(7.2, 4.6))
-tt = np.linspace(0, 60, 601)
+# Fig 1: Pi left vs time, bath that does not move (solid) against a held surface (dashed)
+fig, ax = plt.subplots(figsize=(7.4, 4.8))
+tt = np.linspace(0, 300, 1501)
 for lab in order:
     L, W, T = dims[lab]
-    c = washout(W, T, D["Pi"][1], tt, "production")[0]
-    lo = washout(W, T, D["Pi"][0], tt, "production")[0]; hi = washout(W, T, D["Pi"][2], tt, "production")[0]
-    ax.fill_between(tt, np.maximum(hi, 1e-9), np.maximum(lo, 1e-9), color=col[lab], alpha=0.12, lw=0)
-    ax.plot(tt, np.maximum(c, 1e-9), color=col[lab], lw=2, ls="--" if lab.startswith("Beard") else "-",
-            label="%s  (ellipse %d x %d um)" % (lab, W, T))
-ax.set_yscale("log"); ax.set_ylim(1e-6, 1.3); ax.set_xlim(0, 60)
-ax.axhline(0.01, color="k", lw=0.7, ls=":"); ax.text(59, 0.012, "1 % left", ha="right", fontsize=9)
-ax.axvline(60, color="k", lw=1.2); ax.text(58.5, 0.3, "shortest rest\ntested (1 min)", ha="right", fontsize=9)
+    ax.plot(T_CURVE, stag_curve[lab], color=col[lab], lw=2, label="%s  (ellipse %d x %d um)" % (lab, W, T))
+    ax.plot(tt, np.maximum(washout(W, T, D["Pi"][1], tt, "production")[0], 1e-9), color=col[lab], lw=1, ls="--")
+ax.set_yscale("log"); ax.set_ylim(1e-4, 1.3); ax.set_xlim(0, 300)
+ax.axhline(0.01, color="k", lw=0.7, ls=":"); ax.text(298, 0.0115, "1 % left", ha="right", fontsize=9)
+for m in REST_MIN:
+    ax.axvline(60 * m, color="k", lw=0.8); ax.text(60 * m - 3, 0.55, "%d min" % m, ha="right", fontsize=9)
+ax.text(22, 2.2e-4, "dashed: bath concentration held" + chr(10) + "at the surface (perfect stirring)", fontsize=8.5)
 ax.set_xlabel("time in relaxing solution (s)"); ax.set_ylabel("fraction of the accumulated Pi still in the prep (mean)")
-ax.set_title("Accumulated Pi falls below 1 % within 15 s in every prep; the shortest rest tested is 1 min", fontsize=10.5)
-ax.legend(fontsize=8.5, frameon=False, loc="upper right", bbox_to_anchor=(0.86, 1.0))
+ax.set_title("In a bath that does not move, 0.9-2.6 % of the Pi is left after 1 min and 0.2-0.5 % after 5 min", fontsize=10.5)
+ax.legend(fontsize=8.5, frameon=False, loc="upper right", bbox_to_anchor=(1.0, 0.86))
 fig.tight_layout(); fig.savefig(os.path.join(FIG, "fig1_pi_left.png"), dpi=160); plt.close(fig)
 
 # Fig 2: measured force rise and fall, normalised, against the diffusion prediction
