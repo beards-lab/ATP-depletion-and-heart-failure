@@ -14,7 +14,7 @@ gives the repo's own values and wins where it says so.
 - **Base branch:** two lines, see `decisions/0001-branch-and-release-model.md`. Fork **paper work** (Paper 1: saturating-Ca, 1-D, mouse, 8 + 2 mM) from **`ca-sat-1d-mouse`** and open its PR against that branch. Fork **everything else** (Ca dynamics, humanization, reduced model, Pi/pH, organ model) from **`main`**, with new features behind flags that default OFF. Merges flow `ca-sat-1d-mouse` → `main` only, never back. A PR merged into `ca-sat-1d-mouse` closes its issue just as one merged into `main` does; GitHub auto-closes only from the default branch, so close the issue in the same step as the merge.
 - **Analyses folder:** `Analyses` (index and cross-analysis synthesis in `Analyses/README.md`) · **Extra flag labels:** none
 - **Checks before a PR:** none defined yet. The regression guard (non-paper flags off on `main` reproduce `ca-sat-1d-mouse`) is tracked in #14; list it here once it exists.
-- **Blind review:** off (WORKFLOW.md §12; it costs tokens on every plan or result, so the PI chooses)
+- **Blind review:** plan+hand-off (WORKFLOW.md §12; it costs tokens on every plan or result, so the PI chooses)
 - **Worktree files** (conflicts when a worktree is removed, first match wins; WORKFLOW.md §5): none yet
 - **Local deviations from WORKFLOW.md:**
   - Type labels `science` and `objective` predate the shared label set and are still on open issues; they count as type labels until those issues are relabelled.
