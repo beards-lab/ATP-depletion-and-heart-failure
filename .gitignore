@@ -43,3 +43,7 @@ tools/*.exe
 /Organ/Tests/results/
 !/Analyses/*/figures/
 !/Analyses/*/figures/**
+
+# lab-workflow: worktrees and files archived from them (WORKFLOW.md section 5)
+.claude/worktrees/
+.claude/conflicted_archive/
