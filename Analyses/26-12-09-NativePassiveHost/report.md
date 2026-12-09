@@ -13,15 +13,15 @@ The host (the published rat whole-heart model we put the cross-bridge model into
 
 - **The native static passive** is `21.59·(L − 1.51)^5.13` kPa (L = sarcomere length in µm). It follows the mean of the seven preparations to 0.06 kPa on 1.97–2.23 µm.
 - **Put into the host as it is, it is too stiff:** 8.6 times (range 5.9–16) the host's passive LV pressure at end-diastolic volume.
-- **One number repairs it: every sarcomere length × 0.905** (0.904–0.913 over the 19 animals). The passive LV pressure at end-diastolic volume is then within 0.3 % of the host's for Nx51, the animal the harness runs on, and within 0.007 kPa for every animal (median error 3.7 %).
-- **End-diastolic LV sarcomere length** moves from 2.16 µm (1.89–2.30) to 1.96 µm (1.71–2.08). Rat in vivo: 1.75–1.90 µm.
+- **One number repairs it: every sarcomere length × 0.905** (the length factor λ; 0.904–0.913 over the 19 animals). The passive LV pressure at end-diastolic volume is then within 0.3 % of the host's for Nx51, the animal the harness runs on, and within 0.007 kPa for every animal (median error 3.7 %).
+- **End-diastolic LV sarcomere length** moves from 2.16 µm (1.89–2.30) to 1.96 µm (1.71–2.08). Rat in vivo, inferred: 1.75–1.90 µm (Pearson et al., Biophys J 2007).
 - **In the beating harness** (10 beats, Nx51) the re-scaled heart keeps the end-diastolic pressure (0.75 against 0.75 kPa) and the peak pressure (8.0 against 7.9 kPa).
 
 **Prediction** (from the issue's Plan): a three-parameter re-scaling would be needed → did not hold; one parameter is enough.
 
 ## What it changes
 
-The harness has two new options, both off by default: `nativeStatic` and `lam`. **Decision asked:** adopt `lam = 0.905` with the native static passive as the starting point for the Ca-dependent viscous passive (the next step, #85). I recommend yes. The alternative, the native passive on the un-scaled host, halves the LV volume in the harness.
+The harness has two new options, both off by default: `nativeStatic` (use the native law) and `lam` (the factor λ). **Decision asked:** adopt λ = 0.905 with the native static passive as the starting point for the Ca-dependent viscous passive (the next step, #85). I recommend yes. The alternative, the native passive on the un-scaled host, halves the LV volume in the harness.
 
 ## Key figure
 
@@ -31,7 +31,7 @@ Black is the host's own passive relation, dashed blue the native law without re-
 
 ## Main caveat
 
-The passive data cover 1.91–2.31 µm. In 18 of 19 animals the re-scaled LV shortens below that in systole (median minimum 1.70 µm). The law is an extrapolation there, and where it reaches zero stress (1.51 µm) is an assumption, not a measurement.
+The passive data cover 1.91–2.31 µm. In 18 of 19 animals the re-scaled LV shortens below that in systole (median minimum 1.70 µm). The law is an extrapolation there, and the length at which it reaches zero stress (1.51 µm, taken from the host) is an assumption, not a measurement.
 
 ---
 
