@@ -16,6 +16,63 @@ and what to do next. This page is the index and the cross-analysis synthesis.
 > and **2→8 carries ≈3.2× the bias of 8→2** — with the derivation in §2 — so
 > balancing the design does *not* cancel it.
 
+## Writing the report
+
+The report is what the PI reviews. It has to be understood without the session that wrote it.
+
+**The reader.** Write for a researcher in the field who
+knows the project's aim and its data, but has **not** followed this issue or its neighbours. They
+don't remember last week's runs, the code's variable names, or what an issue number stands for.
+That is Filip three weeks later, between two other projects, and also a co-author or a reviewer
+of the paper. Don't explain the field's textbook knowledge. Do explain everything this project
+invented.
+
+**The first screen** (everything above *Details* in the template, about 250 words) carries the
+review on its own:
+- **Question:** one or two sentences without symbols.
+- **Answer:** the key numbers, each saying what it measures, and whether the prediction held.
+- **What it changes:** for the project, and the decision asked of the PI, or "none".
+- **Key figure:** one figure whose title states the finding.
+- **Main caveat:** the one thing that could change the answer.
+
+**Terms.** Define every symbol and abbreviation in words at first use, or use it as defined in
+[GLOSSARY.md](GLOSSARY.md). A new term that will come back in other reports goes into the glossary
+in the same PR. Paired numbers say once what they pair ("3.5 / 3.3 % in P1 / P2"), and a
+comparison says what "better" or "worse" is measured by.
+
+**Links.** Never a bare `#n` or "see #31". State what the other issue found, then cite it: "the
+septum keeps lengthening until mid-ejection (#31)". The same goes for *Builds on* and other
+reports: one line on what they found.
+
+**Length.** Aim for a main text (the first screen plus *Details* up to *Reproduce*) of about
+1,200 words, three or four figures. More than that usually means the issue asked two questions:
+spot that at plan time and split it into sub-issues of a parent. When one question honestly needs
+more, the report may be longer: keep the first screen to its size, put the extra under
+*Details*, and say in one line in the hand-off why it is long. Never cut a finished report in two.
+
+**Revisions.** After review feedback, rewrite the report so that it reads as if written today:
+no "Update:" paragraphs, no struck-through text, no history of what was tried before the
+feedback. The header's *Last rewritten* line carries the date and issue. **The hand-off says what
+changed since the last review**, so the PI can check the difference there. The git history keeps
+the old version. The same holds when a later issue moves the numbers in an older report: rewrite
+the affected sentences and set *Last rewritten* to that date and issue.
+
+**Word counts** cover prose only, not tables, captions, code or *Reproduce*.
+
+**Fresh-reader check, before the hand-off** (and again after each rewrite). Give a subagent with
+no project context text only: the reader paragraph above, the first screen (the key figure's
+title, not the image) and `GLOSSARY.md`. Ask it to state (1) what was asked,
+(2) the answer with its key number, (3) what the PI is asked to decide, or "none", and (4) every term or
+reference it couldn't follow. If it gets 1–3 wrong or lists anything under 4, rewrite and check
+again. Put the result in the hand-off: `Fresh-reader check: pass` (or what is still flagged and
+why it stays).
+
+**Old reports** are not rewritten in bulk. A report gets this shape when a card next touches it.
+
+**New analyses** go into a dated folder `yy-mm-dd-Name/` with `report.md` (copy of
+[TEMPLATE-report.md](TEMPLATE-report.md)), `scripts/`, `figures/` (committed) and `results/` (git-ignored).
+The undated folders with `conclusions.md` predate this and stay as they are.
+
 ## Start here — the numbers that are settled
 
 | question | answer | where |
@@ -92,6 +149,7 @@ and what to do next. This page is the index and the cross-analysis synthesis.
 
 | Analysis | Status | One line | Conclusion |
 |---|---|---|---|
+| **[26-12-07-MetaboliteWashout](26-12-07-MetaboliteWashout/report.md)** | done (#124) | Is the prep free of the last contraction's phosphate after 1, 3 or 5 min of rest? **Yes at 5 min, not safely at 1 min:** in an unstirred bath 0.9–2.6 % of the accumulated Pi is left after 1 min and 0.2–0.5 % after 5 min (below 0.02 % after the pre-activating step); with perfect stirring it is gone in 15 s. In the wide 11/19 prep force had not levelled when the protocols started. | [report](26-12-07-MetaboliteWashout/report.md) |
 | **FV_Beard2022** | findings (#75, revised) | The incumbent (`robust1_seed` + fit-A k2 gate, **no refit**, one force scale per prep) driven by every measured isovelocity record of the **12-prep Beard/Baker 2022 dataset** (8 mM n=12, 4 mM n=6, 2 mM n=6), forces baseline-subtracted. **8 mM F–V 0.04–0.05 F_ref low at 1–6 ML/s, Vmax 4.6 vs 5.5 ML/s**: inside the spread of preps (z ≤ 1.9) but 3–7 standard errors off the mean. Part of that is the pre-ramp step, which leaves the model **slack 2–8.5 ms** (data never go slack). **4 mM prediction within 1 sd and 2 sem to 3 ML/s.** The model under-predicts the ATP effect at 2–3 ML/s (4/8: **0.75–0.77 data vs 0.84–0.89 model**, ~3 sem), but the gap sits in the 8-mM-first preps and is not separable from rundown. **The 4 and 2 mM protocol differs from the 8 mM one** (step 0.01 Lo larger, read 2–20 ms sooner at 0.5–4 ML/s). Re-stretch transient has the wrong sign (+5 ms: 0.67 vs 1.04 of hold). | [conclusions](FV_Beard2022/conclusions.md) |
 | **HumanizeXB** | literature + seed | How to "humanize" the α-MHC-fitted model? **It is an isoform retune (α→β), not a species one**: same-lab human/rodent ratios at matched T are k_tr 0.10–0.12, V0 0.10–0.15, tension cost 0.25, ADP release ≤0.1, hydrolysis 0.1; step, stiffness and specific tension do not change. mant-ATP SRX lifetimes do not transfer (resting ATPase, not exit rates) and no human-vs-rodent SRX-fraction difference is defensible. In the model F0 is Brenner f/(f+g) (ka and k2 must move together), k_tr scales sub-linearly, and **V0 is pinned at ~2.9 ML/s under uniform slowing** — only a ~10× k2 drop moves it. v0 seed `params/human_v0_seed.m` (k2, kah, ka, kd ×0.1; k1 ×0.3; mechanics, SRX and gates untouched) gives F0 +8 %, k_tr 5.5 s⁻¹ (×0.12), V0 1.0 ML/s, a/F0 0.05, ATP use 1.9 s⁻¹/head (×0.11) — every kinetic ratio ≈ 0.1 with force preserved, as the literature asks. **Blockers: rig temperature and species of the Baker data are not recorded; no human slack/FV data.** | [conclusions](HumanizeXB/conclusions.md), [literature log](HumanizeXB/literature_log.md) |
 | **HumanizeRoadmap** | review + literature | Where the humanization stands across all branches (CalciumTwitch, HumanizeXB, HumanTwitch, TWorldCoupling, TnC state, EHTRelativeTransfer, HumanizeLand: what each found, where it lives, which session) and which human data can take it to the **intact adult myocyte at 37 °C**. Four twitch-based estimates of the human cycle speed agree only to ×2 (0.22–0.6 of mouse) because **a force twitch cannot separate Ca handling from cycle speed**. No intact human FV, ATPase or X-ray data exist. Plan: explicit Q10 block, then a **human skinned 37 °C core** (Lewalle 2025 k_tr 15 + steps, Land 2017 ramps), then intact layers on T-World Ca (Chung 2019 frequency series, Milani-Nejad length dependence, Chung 2018 SR block held out). | [conclusions](HumanizeRoadmap/conclusions.md) |
