@@ -19,6 +19,8 @@ calibrated activation. Its pressures and volumes are not predictions (decision
 | `hostP21Load.m` | **HOST data**: parameters, starting state and reference traces of a saved fit | `outputs/outputs_<fit>.mat` of the host |
 | `xbWall.m` | **XB**: calls `Model/dPUdT_CombinedTransitions.m`, unchanged. **GLUE**: state packing, Ca gate, velocity signal | Ca gate after `Analyses/CalciumTwitch/dPUdT_CaGate.m`; thin-filament constants from the host |
 | `setupXbWall.m` | **GLUE**: a `params/` snapshot through the model's `getParams`; the host's passive law placed in the model's own passive slot (decision [0004](../decisions/0004-passive-law-for-the-organ-model.md)) | host `model.m` l.262–264 for the passive law |
+| `nativeStaticPassive.m` | **DATA FIT**: the measured relaxed static passive, `21.59·(L − 1.51)^5.13` kPa, for the model's passive slot (`opt.nativeStatic`) | `Analyses/26-12-09-NativePassiveHost` (#83) |
+| `hostP21Rescale.m`, `hostP21PassivePV.m` | **GLUE**: re-scale the host's assumed sarcomere-length scale (`opt.lam`); passive pressure–volume relation of the host geometry for a given passive law | same analysis |
 | `shiftXbWall.m` | **GLUE**, reproducing the strain-window slide of `Model/evaluateModel.m` | |
 | `trisegXB_rhs.m` | **GLUE**: assembles host and walls into one right-hand side | |
 | `setupTrisegXB.m`, `runTrisegXB.m`, `runXbWallOpenLoop.m` | **GLUE**: initial state, mass matrix, Jacobian pattern, integration, per-beat summary | steady-state idea after the host's `model_sol.m` |

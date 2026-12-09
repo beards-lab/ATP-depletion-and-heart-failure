@@ -1,0 +1,18 @@
+name,value,unit,class,tolerance,source
+native law k,21.586,kPa,produced,0.01,results/native_fit.json (scripts/fitNativePassive.py)
+native law gamma,5.1319,-,produced,0.001,results/native_fit.json
+native law Lsc0 (pinned),1.51,um,derived,0,scripts/fitNativePassive.py PIN
+native law rms on 1.97-2.23 um,0.063,kPa,produced,0.005,results/native_fit.json
+native over host passive LV pressure at EDV unscaled (median of 19),8.63,ratio,produced,0.05,figures/host_rescale.csv (1+errED0)
+length factor lam (median of 19),0.905,-,produced,0.001,figures/host_rescale.csv (lam)
+length factor lam (min-max of 19),0.904-0.913,-,produced,0.001,figures/host_rescale.csv (lam)
+LV passive pressure error at EDV Nx51,0.3,%,produced,0.1,figures/host_rescale.csv (errED_LV)
+LV passive pressure error at EDV (median abs of 19),3.7,%,produced,0.2,figures/host_rescale.csv (errED_LV)
+LV passive pressure abs error at EDV (max of 19),0.007,kPa,derived,0.001,figures/host_rescale.csv (errED_LV*PpasLV_host)
+LV end-diastolic SL host beat (median),2.16,um,produced,0.01,figures/host_rescale.csv (LsBeatED_host)
+LV end-diastolic SL re-scaled (median),1.96,um,derived,0.01,figures/host_rescale.csv (LsBeatED_LV = lam*host)
+passive share of host end-diastolic LV pressure (median),11,%,produced,1,figures/host_rescale.csv (PpasLV_host/PedLV_beat)
+length factor target B (median),1.00,-,produced,0.01,figures/host_rescale.csv (lamB)
+closed loop EDP host arm (beats 6-10),0.75,kPa,produced,0.01,figures/closed_loop.csv
+closed loop EDP arm A (beats 6-10),0.75,kPa,produced,0.01,figures/closed_loop.csv
+closed loop EDV arm B (beats 6-10),22.3,uL,produced,0.5,figures/closed_loop.csv
