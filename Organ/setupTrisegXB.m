@@ -14,15 +14,21 @@ function C = setupTrisegXB(H, opt)
 %   opt.tauV           time constant of the velocity signal (s)   1e-3
 %   opt.hostPassive    host passive law in the model's slot       true  (decision 0004)
 %   opt.nativeViscous  keep the model's Maxwell element           false (decision 0004)
+%   opt.nativeStatic   the measured relaxed static passive        false (#83; nativeStaticPassive,
+%                      instead of the host's law                        overrides opt.hostPassive)
+%   opt.lam            multiplies every sarcomere length          1     (#83; hostP21Rescale.
+%                                                                       0.904 puts the native static
+%                                                                       law on Nx51's passive relation)
 %   opt.relTol, opt.absTol   solver tolerances                    1e-3, 1e-6
 %   opt.tPre           wall pre-equilibration (s)                 0.5
 
 if nargin < 2, opt = struct(); end
 def = struct('paramSet', 'robust1_seed', 'ss', 60, 'konMult', 5.3, 'tauV', 1e-3, 'hostPassive', true, ...
-             'nativeViscous', false, 'relTol', 1e-3, 'absTol', 1e-6, 'tPre', 0.5, 'N0', 1);
+             'nativeViscous', false, 'nativeStatic', false, 'lam', 1, 'relTol', 1e-3, 'absTol', 1e-6, 'tPre', 0.5, 'N0', 1);
 fn = fieldnames(def);
 for i = 1:numel(fn), if ~isfield(opt, fn{i}), opt.(fn{i}) = def.(fn{i}); end, end
 
+if opt.lam ~= 1, H = hostP21Rescale(H, struct('lam', opt.lam)); end
 C.H = H;  C.opt = opt;
 Ca0 = hostP21Ca(H.tPhase, H);
 i0 = 10;  y0 = [H.g0; H.V0];
@@ -30,6 +36,7 @@ for k = 1:3
     tf  = struct('k_on', H.tf.k_on*opt.konMult, 'k_off', H.tf.k_off(k), 'K_coop', H.tf.K_coop);
     pas = [];
     if opt.hostPassive, pas = struct('k', H.k_passive(k), 'Lsc0', H.Lsc0, 'gamma', H.gamma); end
+    if opt.nativeStatic, pas = nativeStaticPassive(H.k_passive(k)/H.k_passive(1)); end   % the host's wall-to-wall ratio is kept
     W = setupXbWall(H.Ls0(k), tf, pas, opt, Ca0);
     if k == 1, C.W = W; else, C.W(k) = W; end
     C.iw{k} = i0 + (1:W.nW);  i0 = i0 + W.nW;
