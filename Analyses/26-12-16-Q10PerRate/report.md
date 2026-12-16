@@ -8,9 +8,9 @@ Issue: #132 · 2026-12-16 · Authors: drafted by Claude (AI agent) for Filip Jez
 
 **Answer: no.** 3.5 is the Q10 of two whole-muscle observables, the rate of tension redevelopment (k_tr) and the ATPase rate, in skinned rat trabeculae at 15–25 °C. It is not the Q10 of the single steps.
 
-1. **Tewari et al. 2016, the lead, did not use one value.** Fitting mouse strips at 17 and 37 °C needed 1.44 for six of the seven cycle rates and 3.03 for the ratchet step alone. From 22 to 37 °C that is ×1.7 and ×5.3, not ×6.5.
+1. **Tewari et al. 2016, the lead, did not use one value.** Fitting mouse strips at 17 and 37 °C needed 1.44 for six of the seven cycle rates and 3.03 for the ratchet step alone (their transition from the strongly bound to the force-bearing state). From 22 to 37 °C that is ×1.7 and ×5.3, not ×6.5.
 2. **The same group's next paper used a different set**: 3.82 (attachment, weak-to-strong), 2.39 (their reverses) and 6.73 (ratchet, detachment), fitted to rat twitches at 37.5 °C. That is ×7.5, ×3.7 and ×17.5. The two sets disagree by up to a factor of 10.
-3. **Direct measurements spread from 1.6 to 6.8 per step**, and the same data that give 3.5 give 2.5 for tension cost and 1.3 for maximum tension. A uniform factor predicts 3.5 and exactly 1.0 for those two, so it is ruled out by the measurement it rests on.
+3. **Direct measurements spread from 1.6 to 6.8 per step**, and the same data that give 3.5 give 2.5 for tension cost (ATPase per unit of tension) and 1.3 for maximum tension. A uniform factor predicts 3.5 and exactly 1.0 for those two, so it is ruled out by the measurement it rests on.
 4. **Q10 falls with temperature** (5.5 below 25 °C, 2.7 above 30 °C for one rate in bovine myocardium), so a value measured at 15–25 °C overstates the factor to 37 °C.
 
 ![Factor from 22 to 37 °C implied by each published Q10](figures/q10_per_rate.png)
