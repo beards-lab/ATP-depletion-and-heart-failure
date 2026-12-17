@@ -32,7 +32,7 @@ Only the last model of this line is run here.
 
 The wall of the host (`model/model.m`) and its stand-alone sarcomere (`XB_model/model_xb.m`) carry the same equations. The stand-alone file's default values are not those of the fit (its phosphate constant is in other units), so here the stand-alone file is called with the values of the TriSeg fit of animal Nx51 (`scripts/hsPars.m`). Nothing is copied from the host and no host file is changed.
 
-One number of the lineage matters below. The detachment rate of the last attached state rises with the square of its strain, with a coefficient `alpha3`. The host sets it to a tenth of the adult-rat value (`0.1*59.3` per µm²). For a head dragged 0.1 µm detachment is then only about 5 % faster than at rest.
+One number of the lineage matters below. The detachment rate of the last attached state rises with the square of its strain, with a coefficient `alpha3`. The host sets it to `0.1*59.3` = 5.93 per µm². The adult-rat code (`Rat-Cardiac-Energetic` @ a7cba02) uses the same 5.93; the 59.3 appears only in the host's own expression, and where it comes from is not recorded. For a head dragged 0.1 µm detachment is then only about 5 % faster than at rest.
 
 ## Method
 
@@ -111,7 +111,7 @@ Cross-bridge force over isometric force, saturating calcium, host metabolites (b
 ## Next steps
 
 - **Recommended (decision):** for the validation on the host's fits (#99), choose between keeping the host's circulation, or re-fitting the two things that set the ejection burst (aortic valve resistance, and an inertance the host does not have) so that a sarcomere with a measured force–velocity relation can eject.
-- Weaker ideas: repeat on the adult-rat ancestor (`alpha3` ten times larger) to see whether the flat relation came with the P21 re-fit; a 2 mM run.
+- Weaker ideas: repeat with `alpha3` ten times larger (the 59.3 in the host's expression) to see how much of the flat relation this one number sets; a 2 mM run.
 
 ## Reproduce
 
