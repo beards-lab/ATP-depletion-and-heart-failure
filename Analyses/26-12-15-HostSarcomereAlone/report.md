@@ -37,7 +37,7 @@ One number of the lineage matters below. The detachment rate of the last attache
 ## Method
 
 - **TriSeg.** The host's stored run of Nx51 (325 beats per minute, one beat 185 ms) is read, not re-run: sarcomere length, cross-bridge stress and calcium per wall, at 1 ms. Its two stored beats differ by 0.3 % of the peak stress.
-- **Replay.** The sarcomere alone is driven by each wall's stored length and the host's calcium transient for 10 beats, with the host's metabolite levels (ATP 8, ADP 0.05, phosphate 1.3 mM). The last beat is compared with the stored wall.
+- **Replay.** The sarcomere alone is driven by each wall's stored length and the host's calcium transient for 10 beats, with the host's metabolite levels (ATP 8, ADP 0.05, phosphate 1.3 mM). The last beat is compared with the stored wall. The length is prescribed here; the closed loop, where our model sets the length itself, is #135.
 - **Matched activation.** The same calcium transient with the length held at the length the wall has at its fastest. The stress ratio at that instant is what the shortening costs.
 - **Force–calcium** at 2.2 µm gives the saturating calcium: 10 µM (99 % of the plateau; half force at 0.88 µM).
 - **Force–velocity**, saturating calcium: constant-velocity ramps ending at 2.0 µm, force read at the end as our objective does, from 2.2 µm (0.1 ML of travel) and from 2.4 µm (0.2 ML); and releases to a constant load (Tewari's protocol).
