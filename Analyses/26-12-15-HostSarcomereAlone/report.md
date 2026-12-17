@@ -97,7 +97,7 @@ Cross-bridge force over isometric force, saturating calcium, host metabolites (b
 ## What this means for our work
 
 1. **The host's beat was fitted with a sarcomere that has no force–velocity limit over a burst of this size.** The circulation of the host (valve resistances, no inertance) lets the ventricle empty in 15 ms because nothing in its sarcomere resists that.
-2. **Our model's loss of force at ejection onset is therefore expected.** The earlier analysis of rate scaling (#98) found that all rates times 6.5 match early ejection. With Baker's velocities stretched by the same 6.5, the data would keep 30 % of isometric force at 13.8 ML/s, against the wall's 94 %.
+2. **Our model's loss of force at ejection onset is therefore expected.** The earlier analysis of rate scaling (#98) found that with all rates times 6.5 the mean stress over early ejection (20–40 ms) comes close to the host's: 18.0 against 20.3 kPa. That mean is a dip to 9 kPa followed by a rebound, not a force held while shortening. With Baker's velocities stretched by the same 6.5, the data would keep 30 % of isometric force at 13.8 ML/s, against the wall's 94 %.
 3. **Matching the host's volumes with our model on the host's circulation asks our sarcomere to do what the data say muscle does not do.** The validation on the host's fits (#99) and the missing steady beat (#105) should be read with this in mind.
 
 ## Caveats
