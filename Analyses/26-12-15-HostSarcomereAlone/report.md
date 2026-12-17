@@ -1,6 +1,6 @@
 # Is the host's Tewari-lineage sarcomere really that fast? The host sarcomere in TriSeg and alone
 
-Issue: #130 · 2026-12-15 · Authors: drafted by Claude (AI agent) for Filip Ježek · Status: findings, nothing refitted · Last rewritten: 2026-12-15
+Issue: #130 · 2026-12-15 · Authors: drafted by Claude (AI agent) for Filip Ježek · Status: findings, nothing refitted · Last rewritten: 2026-12-17
 
 ## Bottom line
 
@@ -18,7 +18,7 @@ Issue: #130 · 2026-12-15 · Authors: drafted by Claude (AI agent) for Filip Je�
 
 **What it changes.** Rates alone will not make our model eject on this beat. The host's beat puts the whole stroke into a 15 ms burst that only a sarcomere without a force–velocity limit can follow. Decision asked: whether the validation on the host's fits should keep the host's circulation as it is (see *Next steps*).
 
-**Main caveat.** The host runs at in-vivo rates (37 °C) and has no temperature parameter; the temperature of Baker's rig is not recorded. Every comparison with Baker's data below carries that mismatch, and species and age as well (21-day rat against adult mouse).
+**Main caveat.** The host runs at in-vivo rates (37 °C) and has no temperature parameter; Baker's rig ran at 21 °C (the PI's word, 2026-12-17). Every comparison with Baker's data below carries that 16 °C mismatch, and species and age as well (21-day rat against adult mouse).
 
 ## The model and its lineage
 
