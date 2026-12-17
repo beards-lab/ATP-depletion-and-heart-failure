@@ -57,15 +57,16 @@ for i = 1:3
 end
 
 %% Fig 3  Baker's protocols
-f = figure('Color', 'w', 'Position', [60 60 980 860]);  tiledlayout(3, 1, 'TileSpacing', 'compact', 'Padding', 'compact');
-names = {'ktr', 'stairs', 'slack'};
-ttl = {'ktr protocol (release, hold, re-stretch, redevelopment)', 'staircase (seven 1 % steps, then 3 %)', 'slack + re-stretch (five releases)'};
-for p = 1:3
+f = figure('Color', 'w', 'Position', [60 60 980 1120]);  tiledlayout(4, 1, 'TileSpacing', 'compact', 'Padding', 'compact');
+names = {'ktr', 'stairs', 'slack', 'slack'};   % the fourth panel zooms on the third slack release
+ttl = {'ktr protocol (release, hold, re-stretch, redevelopment)', 'staircase (seven 1 % steps, then 3 %)', 'slack + re-stretch (five releases)', ...
+       'zoom: the third slack release (11 % of length), redevelopment and re-stretch'};
+for p = 1:4
     A = res.S4.(names{p}).asis;  Fz = res.S4.(names{p}).srxFrozen;  dt = A.data;  o = ours.(names{p});
     nexttile;  hold on;  box on;
-    if p == 3
+    if p >= 3
         w = dt(:, 1) > A.tRef - 0.2 & dt(:, 1) < A.tRef - 0.01;  yd = dt(:, 3)/mean(dt(w, 3));
-        [to, iu] = unique(o.t);  Fo = o.F(iu);  w = to > A.tRef - 0.2 & to < A.tRef - 0.01;  yo = Fo/mean(Fo(w));
+        [to, iu] = unique(o.t);  Fo = o.F(iu);  yo = Fo/interp1(to, Fo, A.tRef - 0.05);   % the solver has no point in the 0.2 s before the release, so interpolate
     else
         yd = dt(:, 3);  [to, iu] = unique(o.t);  yo = o.F(iu)/o.Fref;
     end
@@ -79,6 +80,7 @@ for p = 1:3
         case 1, xlim([-0.002 0.076]);  ylim([-1 2.2]);
         case 2, xlim([-0.05 1.1]);     ylim([0.9 1.35]);
         case 3, xlim([-0.1 3.5]);      ylim([-0.7 1.5]);
+        case 4, xlim([1.19 1.62]);     ylim([-0.7 1.5]);
     end
     ylabel('force / isometric force');  title(ttl{p});
     if p == 1

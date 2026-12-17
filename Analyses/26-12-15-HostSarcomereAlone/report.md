@@ -93,6 +93,28 @@ Cross-bridge force over isometric force, saturating calcium, host metabolites (b
 - **ktr.** The 20 % release takes the force to −0.45 of isometric and the run stops 9 ms into the protocol, before the re-stretch.
 - **Why it stops.** Recruitment from the super-relaxed state is multiplied by `1 + kforce × stress`. Below a cross-bridge stress of −0.86 kPa the factor is negative, the recruited fraction falls below zero, attachment turns negative and the thin-filament state diverges. Earlier still, the truncated moment equations give negative state probabilities.
 - **Diagnostic arm.** With that recruitment frozen at its isometric value the runs complete, but the ktr trace swings between −6.4 and +6.3 times isometric force. It is shown in the figure only to confirm the cause. It is not the host's model.
+- **The third release, zoomed** (fourth panel, added in the review of 2026-12-17). The host's force falls to 0.14 of isometric and never reaches zero; the data and our model are slack for about 10 ms. At the re-stretch the host shows no overshoot (first peak 0.97 of the steady force, data 1.12, ours 1.09). Then its force dips to 0.13 of isometric 29 ms after the re-stretch starts, where the data stay above 0.83 and our model above 0.80.
+- Our model was missing from the slack panel until this version: its trace was divided by a mean over a window in which the solver had stored no point. Nothing else in the figure changed.
+
+### The objective's features
+
+![The objective's features for the host, the data and our model](figures/feature_comparison.png)
+
+The slack features come from `extractSlackAttributes`, the function our objective uses, applied to three traces of the same 03/27 8 mM record: the data, our model and the host sarcomere, unchanged. The host's record is cut before the fourth release, where its run stops, so it has three points. Force features are divided by each trace's own steady force. The last panel repeats the force–velocity curves up to 8 ML/s. The host gives no ktr feature, because that run stops.
+
+| Feature, releases 1, 2, 3 | Host sarcomere | Data | Our model |
+|---|---|---|---|
+| Slack time (ms) | 0, 0, 0 | 4.9, 7.3, 10.0 | 5.6, 8.4, 10.9 |
+| Redevelopment rate after the release (/s) | 97, 61, 46 | 51, 49, 49 | 45, 45, 45 |
+| Redevelopment amplitude / steady force | 0.87, 0.85, 0.82 | 0.86, 0.82, 0.77 | 0.80, 0.75, 0.70 |
+| Re-stretch: first peak / steady force | 0.99, 0.98, 0.97 | 1.19, 1.17, 1.12 | 1.16, 1.13, 1.09 |
+| Lowest force in the 100 ms after the re-stretch / isometric | 0.75, 0.51, 0.13 | 0.85, 0.84, 0.83 | 0.80, 0.80, 0.80 |
+| Recovery rate after the re-stretch (/s) | 134, 139, 152 | 44, 48, 45 | 44, 46, 49 |
+
+- **Only the amplitude of redevelopment is alike.** Every other feature of the host is outside the range the data and our model share.
+- **The host's redevelopment rate depends on the size of the release** (97 to 46 /s over three releases). In the data and in our model it is flat near 45 to 50 /s.
+- **The re-stretch is where the host differs most:** no overshoot, a dip that deepens with each release, and a recovery three times faster than measured.
+- **Limit of the extraction.** Its windows are set for the data. The host's dip bottoms 28 to 29 ms after the re-stretch starts, later than the window of the valley feature, so the panels *valley* and *second peak* show the host's force at the end of that window (0.90, 0.79, 0.63). The table row above is the minimum read from the trace instead.
 
 ## What this means for our work
 
@@ -119,6 +141,7 @@ Cross-bridge force over isometric force, saturating calcium, host metabolites (b
 run('Analyses/26-12-15-HostSarcomereAlone/scripts/RunHostSarcomere.m')    % host sarcomere, -> results/hostSarcomere.mat + log
 run('Analyses/26-12-15-HostSarcomereAlone/scripts/RunOursOnProtocols.m')  % our model on the same records, -> results/ours.mat
 run('Analyses/26-12-15-HostSarcomereAlone/scripts/PlotHostSarcomere.m')   % figures, burst numbers
+run('Analyses/26-12-15-HostSarcomereAlone/scripts/PlotFeatureComparison.m')  % feature figure, -> results/features.mat
 ```
 
 The host repository must sit next to this one (`../Multiscale-Hx-P21-Model`), or set `HOSTROOT`. The three protocol files of 03/27 must be in `data/`.
