@@ -58,8 +58,30 @@ res.check = struct('F130', F130, 'FpCa45', Fme, 'FatCaSat', Rs.sigmaAct(end), 'C
 lg('check: #130 saturating isometric stress at 2.0 um %.3f kPa (Ca %.1f uM); here at the same Ca %.3f, at pCa 4.5 (%.1f uM) %.3f kPa (%.2f %% apart)\n', ...
     F130, r130.CaSat, Rs.sigmaAct(end), Ca(1), Fme, 100*(Fme/F130 - 1));
 
+%% S1b  lookup grid for the beat: the host-metabolite grid extended down to 1.6 um
+% The septum works at 1.61-1.81 um, below the six lengths of S1 (review of 2026-12-22). The two extra
+% lengths serve the lookup of S2 only; the Hill fits and the pCa50 shift stay on 1.8-2.3 um.
+LsLow = [1.6 1.7];  Flo = zeros(numel(LsLow), numel(Ca));  Nlo = Flo;  clo = Flo;
+for i = 1:numel(LsLow)
+    for j = 1:numel(Ca)
+        tEnd = 5;
+        while true
+            [x, R] = hsSteady(P, P.metHost, LsLow(i), Ca(j), tEnd);
+            k = R.t >= 0.8*tEnd;  fr = R.sigmaAct(k);
+            c = (max(fr) - min(fr))/max(abs(fr(end)), 1e-3);
+            if c < 1e-3 || tEnd >= 80, break; end
+            tEnd = 4*tEnd;
+        end
+        Flo(i, j) = R.sigmaAct(end);  Nlo(i, j) = x(11);  clo(i, j) = c;
+    end
+    lg('S1b host  Ls %.1f um (lookup only): Fmax (pCa 4.5) %.2f kPa, worst convergence %.1e\n', LsLow(i), Flo(i, 1), max(clo(i, :)));
+end
+G = res.S1.host;
+G = struct('pCa', pCa, 'Ca', Ca, 'Ls', [LsLow, G.Ls], 'F', [Flo; G.F], 'N', [Nlo; G.N], 'conv', [clo; G.conv]);
+res.S1.lookup = G;
+
 %% S2  the beat on the Ca-normalised axis
-G = res.S1.host;  logCa = log10(G.Ca(end:-1:1));  Fg = G.F(:, end:-1:1);  Ng = G.N(:, end:-1:1);
+logCa = log10(G.Ca(end:-1:1));  Fg = G.F(:, end:-1:1);  Ng = G.N(:, end:-1:1);
 Fss = @(ca, ls) interp2(logCa, G.Ls, Fg, log10(ca), min(max(ls, G.Ls(1)), G.Ls(end)), 'makima');
 Nss = @(ca, ls) interp2(logCa, G.Ls, Ng, log10(ca), min(max(ls, G.Ls(1)), G.Ls(end)), 'makima');
 fv = r130.S3.host_sat;  fvF = fv.short.Fact/fv.F0;  okv = ~isnan(fvF);
@@ -80,6 +102,7 @@ for i = 1:3
     q.Fsat = interp1(G.Ls, G.F(:, 1), min(max(q.Ls, G.Ls(1)), G.Ls(end)));
     q.norm = q.sigmaAct./q.Fss;                                 % share of the Ca-available steady force
     q.normSat = q.sigmaAct./q.Fsat;                             % share of the saturating force at that length
+    q.shareBelowGrid = mean(q.Ls < G.Ls(1));  q.shareBelowS1 = mean(q.Ls < 1.8);
     q.ej = q.vLs > 0.1*max(q.vLs);                              % "ejection": shortening faster than 10 % of its peak
     q.dev = q.norm - FV(q.vLs);
     [~, ic] = max(q.Ca);  [~, ifo] = max(q.sigmaAct);  [~, iv] = max(q.vLs);
@@ -92,6 +115,8 @@ for i = 1:3
         w, q.Ca(ic), 1e3*q.tCaPeak, q.Ls(ic), q.Fss(ic), 100*q.shareAtCaPeak, q.Fsat(ic), max(q.sigmaAct), 1e3*q.tFpeak, 1e3*(q.tFpeak - q.tCaPeak));
     lg('S2 %-3s: ejection %.1f..%.1f ms; peak shortening %.1f ML/s at %.1f ms: stress/Ca-available %.2f, stress/saturating %.2f, host FV curve there %.2f. Over ejection stress/Ca-available %.2f..%.2f, max |departure from FV curve| %.2f\n', ...
         w, 1e3*min(tb(q.ej)), 1e3*max(tb(q.ej)), q.vLs(iv), 1e3*q.tVpeak, q.normAtVpeak, q.normSatAtVpeak, q.fvAtVpeak, q.normRange(1), q.normRange(2), q.devMax);
+    lg('S2 %-3s: Ls %.3f..%.3f um over the beat; %.1f %% of the samples below 1.8 um (beat), %.1f %% (ejection); below the lookup grid (%.1f um): %.1f %%\n', ...
+        w, min(q.Ls), max(q.Ls), 100*q.shareBelowS1, 100*mean(q.Ls(q.ej) < 1.8), G.Ls(1), 100*q.shareBelowGrid);
 end
 
 %% S3  isometric twitch at 2.0 um, host Ca and metabolites: lag of force behind Ca
