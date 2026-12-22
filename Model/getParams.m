@@ -81,7 +81,16 @@ end
         'Ca', 1000,...
         'Velocity', 0,...
         'UseCalculatedN', true, ... % Use dS and Slim_m / Slim_p
-        'UseCa', false,...
+        'CaModel', 'none', ...     % Ca-activation (thin-filament) model: 'none' = saturating Ca, no state, no call (the calibrated model, byte-identical); 'clamp' = prescribed attachment availability (rectangular pulse per beat, no state); 'twoState' = Tewari/Campbell/Marzban cooperative N state with bound-head feedback (+1 state); 'myosim' = the same kinetics in the MyoSim form (sites switchable only inside the overlap, gate = free ON sites; +1 state N_on). See calciumActivation.m
+        'CaInput', 'const', ...    % Ca source for CaModel 'twoState' / 'myosim': 'const' (pCa), 'analytic' (caTransient kind fired every CaPeriod), 'signal' (measured trace from LoadCaMat), 'tworld' (the T-World myocyte, ThirdParty/TWorld; options in CaTworld, see tworldCaLayer.m)
+        'CaTworld', struct(), ...  % options of CaInput 'tworld' (a struct, so never written into snapshots): coupling 'signal' | 'land' | 'xb' | 'xbtnc', prebeats, X0, state, param, absTol — see tworldCaLayer.m
+        'CaTnC', struct(), ...     % options of the linked TnC-Ca state of CaModel 'twoState' (a struct, so never written into snapshots): use (false; forced on by CaTworld.coupling 'xbtnc'), lambda, mu, ca50, n, koff, k_sw — see calciumActivation.m and Analyses/TWorldCoupling/tnc_state_proposal.md
+        'pCa', 4.51, ...           % constant pCa for CaInput 'const' (4.51 = the Beard 2022 activating solution)
+        'CaTransientKind', 'rice2008', ... % caTransient kind for CaInput 'analytic'
+        'CaPeriod', 1, ...         % beat period (s) of the analytic transient / clamp pulse; one fixed frequency
+        'CaFirstBeat', 0, ...      % onset of beat 1 (s); before it Ca sits at the transient's diastolic (end-of-cycle) value, or the clamp gate at 0
+        'CaClampDuration', 0.010, ... % clamp pulse length (s) per beat for CaModel 'clamp'; >= CaPeriod holds activation on
+        'LoadCaMat', '', ...       % measured Ca(t) (uM) driving-signal .mat under data\ for CaInput 'signal' (sig struct from preprocessDrivingSignal.m)
         'UseOverlap', false, ...
         'UseOverlapFactor', false, ...
         'UsePassive', false, ... % parallel passive stiffness
@@ -239,6 +248,8 @@ end
         'UseMaxwellDashpot', false, ...
         'mu_neg', '=mu', ...
         'mu2', 0, ...
+        'c_post', 0, ...           % um of SL per kPa: linear compliant boundary in series (EHT posts); the tissue length follows SL_cmd - c_post*Force. 0 = imposed length (default, byte-identical)
+        'c_post_t0', 0, ...        % s: the compliant boundary engages from this time (set it after the diastolic settling so the post deflection is referenced to the diastolic force)
         'ksrd2sr', 0, ...          % SRD→SR rate (s⁻¹); used when UseSuperRelaxed && UseSuperRelaxedADP
         'slope', 11000, ...        % A2 hopping rate per unit excess strain; used when UseA2AttachmentShift
         's_threshold_R', 0.0046, ... % positive strain threshold for A2 hopping (um)
@@ -287,6 +298,26 @@ end
     params0.K_coop = 5.7;
     params0.k_on   = g0(1)*100;
     params0.k_off  = g0(2)*1.5*100;
+    % The three above are the LEGACY dPUdTCa.m constants, and every snapshot
+    % carries them, so they cannot be re-defaulted. CaModel = 'twoState' uses
+    % its own tf_* set (Marzban 2020 rat, Rat-Cardiac-Energetic
+    % dXdT_cardiovascular_mechanics.m:75-77; k_off "manually tuned" there).
+    % Not portable between cores: on this one they give pCa50 5.33, nH 3.33
+    % (Analyses/CalciumTwitch/conclusions.md §2.2).
+    params0.tf_K_coop = 9.6846;   % cooperativity (-)
+    params0.tf_k_on   = 101.185;  % N -> permissive, per unit Ca (1/(uM s))
+    params0.tf_k_off  = 723.852;  % permissive -> N (1/s)
+    % CaModel = 'land': the Land 2017 human thin filament (TnC Ca binding +
+    % cooperative tropomyosin block), constants as in T-World's
+    % getContractionLand, 'intact' mode (ThirdParty/TWorld/model_TWorld.m).
+    params0.land_ca50     = 0.7645;   % TnC Ca50 (uM); skinned mode 2.5
+    params0.land_TRPN_n   = 1.65;     % TnC Hill coefficient (-)
+    params0.land_koff     = 78.54;    % TnC Ca off rate (1/s)
+    params0.land_ku       = 26.26;    % tropomyosin unblocking rate (1/s)
+    params0.land_nperm    = 2.036;    % tropomyosin cooperativity (-); skinned mode 2.2
+    params0.land_perm50   = 0.35;     % Ca_TRPN at half-permissive (-)
+    params0.land_beta1    = -2.4;     % length dependence of ca50 (uM per unit stretch): ca50 + beta1*min(0.2, SL/land_SLref - 1)
+    params0.land_SLref    = 2.2;      % SL (um, the tissue-length state) at Land's lambda = 1
     params0.datatable = [];
     
     
@@ -353,6 +384,8 @@ end
     params0.K_T2 = 2.5;             % Km(ATP) (mM) of R2's ATP-binding detachment step
     params0.UseAtpKmsrd = false;    % kmsrd (SRX-ADP return) x gATP -> ktr lever (force flat in it)
     params0.K_srx = 9.3;            % Km(ATP) (mM) of the SRX-ADP return
+    params0.UseAdpCompR2 = false;   % MgADP competes with ATP in the R2 gate: Km(ATP) x (1 + MgADP/K_D); needs UseAtpDetachR2
+    params0.MgADP_ref = 0;          % [MgADP] (mM) at which that gate equals 1 (with MgATP_ref)
 
     % Strain-dependent ATP gating of R2 detachment (ported from lowatp-2state).
     % Positive strain inhibits ADP release, putting the ATP-binding step in
@@ -479,6 +512,16 @@ end
     params0.dr2_R = 0.01;
             
     %% Step 1: Fill missing fields from defaults
+
+    % UseCa is retired: CaModel = 'none' is the off state. Old snapshots all
+    % carry UseCa = 0, which is dropped silently; UseCa = 1 has no meaning any more.
+    if isfield(params, 'UseCa')
+        if params.UseCa
+            error('getParams:UseCa', ['UseCa is retired. Set params.CaModel instead ' ...
+                '(''none'' | ''clamp'' | ''twoState'' | ''myosim''); see calciumActivation.m.']);
+        end
+        params = rmfield(params, 'UseCa');
+    end
 
     params = fillInDefaults(params, params0);
 
@@ -681,8 +724,15 @@ end
     end
     
     
+    %% Step 7b: Ca-activation layer (calciumActivation.m)
+    % Everything the RHS needs is resolved here into the struct params.ca, so the
+    % hot path does no string compares or pchip calls. A struct is deliberately
+    % skipped by writeParamsToMFile, so none of this leaks into snapshots.
+    params.ca = buildCaLayer(params);
+
     %% Step 8: Initialize state vector PU0
-    expected_PU0 = params.NumberOfStates * params.ss + 7 + params.UseRegistrationAvailability + params.UseD0State + params.UseLoadRealign;
+    expected_PU0 = params.NumberOfStates * params.ss + 7 + params.UseRegistrationAvailability + params.UseD0State + params.UseLoadRealign ...
+                 + params.ca.nStates;
     PU0_size_mismatch = isfield(params, 'PU0') && ~isempty(params.PU0) && numel(params.PU0) ~= expected_PU0;
     if ~isfield(params, 'PU0') || isempty(params.PU0) || updateInit || PU0_size_mismatch
         % only during init - otherwise keep it
@@ -719,10 +769,13 @@ end
         else
             A_def0 = [];
         end
+        % Ca-activation states: appended LAST, at params.ca.idx. [] for 'none'
+        % and 'clamp' => nothing appended => byte-identical state vector.
+        Ca0 = params.ca.x0;
         if params.NumberOfStates == 2
-            params.PU0 = [p0, p0, U_SR,NP,SL0,LSE, PuATP, U_SRD, x_dash, A_reg0, D0_0, A_def0];
+            params.PU0 = [p0, p0, U_SR,NP,SL0,LSE, PuATP, U_SRD, x_dash, A_reg0, D0_0, A_def0, Ca0];
         elseif params.NumberOfStates == 3
-            params.PU0 = [p0, p0, p0,U_SR,NP,SL0,LSE, PuATP, U_SRD, x_dash, A_reg0, D0_0, A_def0];
+            params.PU0 = [p0, p0, p0,U_SR,NP,SL0,LSE, PuATP, U_SRD, x_dash, A_reg0, D0_0, A_def0, Ca0];
 		end
 		
 		if params.UseSuperRelaxedADP
@@ -749,6 +802,10 @@ end
 %% Step 6c (deferred): Pack flat MEX parameter array
     % Requires: UseFastPPval=true (pchip cache), strain grid (params.s), and
     % all numerical params to be resolved. Called here so params.s is available.
+    if params.UseCompiledMex && params.ca.model
+        error('getParams:CaMex', ['CaModel = ''%s'' is not implemented in the C MEX ' ...
+            '(dPUdT_core_mex.c). Use the MATLAB RHS (UseCompiledMex = false).'], params.CaModel);
+    end
     if params.UseCompiledMex && params.UseFastPPval && isfield(params,'s')
         params.mex_vals = packMexVals(params);
     end
@@ -786,6 +843,184 @@ end
 end
 
 %%
+function ca = buildCaLayer(params)
+% Resolve the Ca-activation switches into the numeric struct read by
+% dPUdT_CombinedTransitions / calciumActivation. Ids: model 0 none, 1 clamp,
+% 2 twoState, 3 myosim, 4 land; input 1 const, 2 analytic, 3 signal, 4 tworld.
+    models = {'none', 'clamp', 'twoState', 'myosim', 'land'};
+    inputs = {'const', 'analytic', 'signal', 'tworld'};
+    model = find(strcmp(params.CaModel, models)) - 1;
+    input = find(strcmp(params.CaInput, inputs));
+    if isempty(model)
+        error('getParams:CaModel', 'Unknown CaModel ''%s''. Use one of: %s.', ...
+            params.CaModel, strjoin(models, ', '));
+    end
+    if isempty(input)
+        error('getParams:CaInput', 'Unknown CaInput ''%s''. Use one of: %s.', ...
+            params.CaInput, strjoin(inputs, ', '));
+    end
+    if ~(params.CaPeriod > 0)
+        error('getParams:CaPeriod', 'CaPeriod must be positive (got %g).', params.CaPeriod);
+    end
+
+    ca = struct('model', model, 'input', input, 'nStates', 0, 'idx', [], 'x0', [], ...
+        'T', params.CaPeriod, 't1', params.CaFirstBeat, 'beatKnots', [], ...
+        'Ca_const', 10^(6 - params.pCa), 'kind', params.CaTransientKind, 'opt', struct(), ...
+        'Cadia', NaN, 'sig', [], 'clampD', params.CaClampDuration, ...
+        'k_on', params.tf_k_on, 'k_off', params.tf_k_off, 'K_coop', params.tf_K_coop, ...
+        'useOverlapFactor', logical(params.UseOverlapFactor), ...
+        'tw', [], 'absTol', [], 'absTolIdx', [], ...  % T-World block (CaInput 'tworld'); per-state AbsTol for evaluateModel
+        'tnc', struct('use', false), 'nTF', 0);       % linked TnC-Ca state (CaTnC); number of thin-filament states before the T-World block
+
+    % thin-filament states, appended after every other optional tail state
+    base = params.NumberOfStates*params.ss + 7 + params.UseRegistrationAvailability ...
+         + params.UseD0State + params.UseLoadRealign;
+    switch model
+        case 1  % clamp: gate = 1 for clampD after every beat onset, else 0
+            ca.beatKnots = [0, min(ca.clampD, ca.T)];
+        case 2  % twoState: N = non-permissive fraction, starts fully off
+            ca.nStates = 1;
+            ca.x0 = 1;
+            ca.tnc = buildTnC(params);
+            if ca.tnc.use   % + [C (Ca-bound TnC), Q (Ca-bound AND permissive)], start Ca-free
+                ca.nStates = 3;
+                ca.x0 = [1, 0, 0];
+                checkTnCRegulation(ca);
+            end
+        case 3  % myosim: N_on = permissive fraction of all sites, starts fully off
+            ca.nStates = 1;
+            ca.x0 = 0;
+        case 4  % land: [Ca_TRPN, B (blocked fraction)], starts Ca-free and fully blocked
+            ca.nStates = 2;
+            ca.x0 = [0, 1];
+            ca.land = struct('ca50', params.land_ca50, 'n', params.land_TRPN_n, ...
+                'koff', params.land_koff, 'ku', params.land_ku, 'nperm', params.land_nperm, ...
+                'perm50', params.land_perm50, 'beta1', params.land_beta1, 'SLref', params.land_SLref);
+            % Land's blocking rate, normalised with its own steady-state XB constants
+            % (dr = 0.25, wfrac = 0.5: XSSS = 0.125, XWSS = 0.1875)
+            ca.land.kb = params.land_ku*params.land_perm50^params.land_nperm*0.5/(0.5 - 0.125 - 0.1875);
+    end
+    if model >= 1 && model ~= 2 && isTnCRequested(params)
+        error('getParams:CaTnC', 'The linked TnC state (CaTnC.use / CaTworld.coupling ''xbtnc'') needs CaModel = ''twoState''.');
+    end
+    ca.nTF = ca.nStates;
+    ca.idx = base + (1:ca.nStates);
+
+    % Ca source (only a model with Ca-driven kinetics reads it)
+    if model >= 2
+        switch input
+            case 2  % analytic: precompute the kind's coefficients and kinks once
+                opt = struct();
+                if isfield(params, 'CaTransientOpt') && isstruct(params.CaTransientOpt)
+                    opt = params.CaTransientOpt;
+                end
+                opt.T = ca.T;
+                [~, opt] = caTransient(ca.kind, 0, opt);
+                ca.opt = opt;
+                ca.beatKnots = unique([0, opt.kinks]);
+                ca.Cadia = caTransient(ca.kind, ca.T - 1e-4, opt);  % end-of-cycle level
+            case 3  % signal: measured trace, Hermite-interpolated (C1) by sigLookup
+                if isempty(params.LoadCaMat)
+                    error('getParams:LoadCaMat', 'CaInput = ''signal'' needs LoadCaMat.');
+                end
+                tmp = load(['data\' params.LoadCaMat], 'sig');
+                ca.sig = tmp.sig;
+                if ~isfield(ca.sig, 'm')   % Catmull-Rom slopes, units/s
+                    ca.sig.m = gradient(ca.sig.y(:))*ca.sig.Fs;
+                end
+                ca.sig.hermite = true;
+            case 4  % tworld: the T-World myocyte (ThirdParty/TWorld) is the Ca source
+                prev = [];
+                if isfield(params, 'ca') && isstruct(params.ca) && isfield(params.ca, 'tw')
+                    prev = params.ca.tw;             % reuse the pre-paced resolution if unchanged
+                end
+                tw = tworldCaLayer(params, ca, prev);
+                ca.tw = tw;
+                ca.beatKnots = unique([0, min(tw.stimDur, ca.T)]);   % stimulus on / off
+                ca.Cadia = tw.Cadia;
+                if tw.coupling > 1       % embedded: the 93 T-World states follow the thin-filament state
+                    ca.nStates = ca.nStates + tw.n;
+                    ca.x0 = [ca.x0, tw.x0];
+                    ca.idx = base + (1:ca.nStates);
+                    ca.absTolIdx = ca.idx(end - tw.n + 1:end);
+                    ca.absTol = tw.absTol;
+                end
+        end
+    end
+end
+
+function tf = isTnCRequested(params)
+% The linked TnC state is on when CaTnC.use is set or the T-World coupling is 'xbtnc'.
+    tf = false;
+    if isfield(params, 'CaTnC') && isstruct(params.CaTnC) && isfield(params.CaTnC, 'use')
+        tf = logical(params.CaTnC.use);
+    end
+    if isfield(params, 'CaInput') && strcmp(params.CaInput, 'tworld') && isfield(params, 'CaTworld') ...
+            && isstruct(params.CaTworld) && isfield(params.CaTworld, 'coupling') ...
+            && strcmp(params.CaTworld.coupling, 'xbtnc')
+        tf = true;
+    end
+end
+
+function tnc = buildTnC(params)
+% Constants of the linked TnC-Ca state (calciumActivation.m, twoState). Defaults:
+% Land 2017 intact-mode TnC as in T-World (ca50 0.7645 uM, n 1.65, koff 78.54 /s);
+% lambda = 10 (switch-on equilibrium gain of Ca-bound over Ca-free units = the
+% TnC affinity gain of permissive over blocked units when mu = 1); k_sw matches
+% the twoState on-rate k_on*Ca at Ca = ca50 for a Ca-bound fraction 1/2.
+    opt = struct();
+    if isfield(params, 'CaTnC') && isstruct(params.CaTnC), opt = params.CaTnC; end
+    tnc = struct('use', isTnCRequested(params), 'lambda', 10, 'mu', 1, ...
+        'ca50', 0.7645, 'n', 1.65, 'koff', 78.54, 'k_sw', []);
+    for f = {'lambda', 'mu', 'ca50', 'n', 'koff', 'k_sw'}
+        if isfield(opt, f{1}) && ~isempty(opt.(f{1})), tnc.(f{1}) = opt.(f{1}); end
+    end
+    if isempty(tnc.k_sw), tnc.k_sw = 2*params.tf_k_on*tnc.ca50; end
+    if ~(tnc.lambda >= 1) || ~(tnc.mu >= 0 && tnc.mu <= 1)
+        error('getParams:CaTnC', 'CaTnC needs lambda >= 1 and 0 <= mu <= 1 (got %g, %g).', tnc.lambda, tnc.mu);
+    end
+    tnc.koffOn = tnc.koff/tnc.lambda^tnc.mu;    % Ca off rate from permissive units (1/s)
+    tnc.k_swApo = tnc.k_sw/tnc.lambda;          % switch-on rate of Ca-free units (1/s)
+end
+
+function checkTnCRegulation(ca)
+% Warn when the linked TnC set cannot regulate: the thin filament alone (no bound
+% heads) is integrated to steady state at pCa 9 and pCa 4.5. Two failure modes:
+% the Ca-free switch-on leak k_sw/lambda keeps units on at rest (lambda too small
+% for k_off), or the capped Ca-bound on-rate k_sw cannot overcome the cooperative
+% off-rate (k_sw too small, e.g. the default mapping with the Marzban set).
+% Warns once per distinct set (getParams runs on every evaluateModel call).
+    persistent seen
+    if isempty(seen), seen = {}; end
+    key = sprintf('%.12g|', ca.k_on, ca.k_off, ca.K_coop, ca.tnc.lambda, ca.tnc.mu, ...
+        ca.tnc.ca50, ca.tnc.n, ca.tnc.koff, ca.tnc.k_sw);
+    if any(strcmp(seen, key)), return; end
+    seen{end+1} = key;
+    cc = ca;  cc.input = 1;  cc.tw = [];  cc.nTF = 3;
+    A = zeros(1, 2);  pCas = [9 4.5];
+    for k = 1:2
+        cc.Ca_const = 10^(6 - pCas(k));
+        P = struct('ca', cc);
+        [~, X] = ode15s(@(t, x) tfDeriv(x, P), [0 30], [1 0 0], odeset('RelTol', 1e-8, 'AbsTol', 1e-10));
+        A(k) = 1 - X(end, 1);
+    end
+    if A(1) > 0.1
+        warning('getParams:CaTnCLeak', ['CaTnC: %.0f %% of units are permissive at pCa 9 (no heads): the ' ...
+            'Ca-free switch-on rate k_sw/lambda = %.3g /s is too fast for k_off = %.3g /s. Raise lambda or lower k_sw.'], ...
+            100*A(1), ca.tnc.k_swApo, ca.k_off);
+    end
+    if A(2) < 0.5
+        warning('getParams:CaTnCCap', ['CaTnC: only %.0f %% of units are permissive at pCa 4.5 (no heads): ' ...
+            'k_sw = %.3g /s cannot overcome k_off*(1 + K_coop) = %.3g /s. Raise k_sw (e.g. tf_k_on*25 uM).'], ...
+            100*A(2), ca.tnc.k_sw, ca.k_off*(1 + ca.K_coop));
+    end
+end
+
+function d = tfDeriv(x, P)
+    [~, dCa] = calciumActivation(0, x, 0, P, 1);
+    d = dCa(1:3);
+end
+
 function params = fillInDefaults(params, defaults)
     % thanks to Adam Danz from MatlabCentral
     % List fields in both structs
