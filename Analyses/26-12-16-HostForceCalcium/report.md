@@ -96,3 +96,5 @@ LV wall at its fastest (13.8 ML/s, 24.5 ms; calcium 1.64 µM, stress 24.2 kPa):
 ## Reproduce
 
 `scripts/RunHostForceCalcium.m` (26 s) writes `results/forceCalcium.mat` and its log; `scripts/PlotHostForceCalcium.m` writes the figures and `results/forceCalcium_derived_log.txt`. Both need the host checkout next to this repository and `results/hostSarcomere.mat`, `results/ours.mat` of `Analyses/26-12-15-HostSarcomereAlone` (its two run scripts).
+
+The five headline numbers of the plan, with their tolerances and the log lines they are read from, are in `headline.csv`.

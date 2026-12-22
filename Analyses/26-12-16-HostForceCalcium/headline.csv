@@ -1,0 +1,6 @@
+name,value,unit,class,tolerance,source
+pCa50 at sarcomere length 2.2 um (fit Nx51; in-vivo metabolites),5.876,pCa,produced,0.02,"results/forceCalcium_log.txt, line 'S1 host  Ls 2.2 um' (scripts/RunHostForceCalcium.m; traces in results/forceCalcium.mat)"
+Hill coefficient at 2.2 um (in-vivo metabolites),4.57,1,produced,0.2,"results/forceCalcium_log.txt, line 'S1 host  Ls 2.2 um' (scripts/RunHostForceCalcium.m; traces in results/forceCalcium.mat)"
+Shift of pCa50 per um of sarcomere length (in-vivo metabolites; linear over 1.8-2.3 um),0.287,pCa/um,produced,0.05,"results/forceCalcium_log.txt, line 'S1 host : pCa50 shift' (scripts/RunHostForceCalcium.m)"
+Share of the saturating isometric force that the beat's peak calcium supports in steady state (LV; at the length of peak calcium),88.7,%,derived,2,"results/forceCalcium_log.txt, first line 'S2 LV' (scripts/RunHostForceCalcium.m; results/forceCalcium.mat)"
+Largest departure of the calcium-normalised LV wall force from the host's force-velocity curve over ejection,0.77,share of the reference force,derived,0.03,"results/forceCalcium_log.txt, second line 'S2 LV' (scripts/RunHostForceCalcium.m; results/forceCalcium.mat)"
