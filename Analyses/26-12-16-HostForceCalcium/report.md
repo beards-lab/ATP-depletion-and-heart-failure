@@ -1,6 +1,6 @@
 # Calcium against force in the TriSeg host's sarcomere, and whether it can put the beat on a force–velocity axis
 
-Issue: #133 · 2026-12-16 · Authors: drafted by Claude (AI agent) for Filip Ježek · Status: findings, nothing refitted · Last rewritten: 2026-12-16
+Issue: #133 · 2026-12-16 · Authors: drafted by Claude (AI agent) for Filip Ježek · Status: findings, nothing refitted · Last rewritten: 2026-12-22
 
 ## Bottom line
 
@@ -31,13 +31,14 @@ Issue: #133 · 2026-12-16 · Authors: drafted by Claude (AI agent) for Filip Je�
 
 ### The steady relation
 
-| Sarcomere length (µm) | 1.8 | 2.0 | 2.2 | 2.3 |
-|---|---|---|---|---|
-| Saturating force, in-vivo metabolites (kPa) | 116 | 143 | 171 | 184 |
-| pCa at half force, in-vivo | 5.76 | 5.82 | 5.88 | 5.90 |
-| Hill coefficient, in-vivo | 4.67 | 4.54 | 4.57 | 4.59 |
-| pCa at half force, bench | 5.93 | 6.00 | 6.06 | 6.08 |
-| Hill coefficient, bench | 4.73 | 4.65 | 4.54 | 4.47 |
+| Sarcomere length (µm) | 1.8 | 1.9 | 2.0 | 2.1 | 2.2 | 2.3 |
+|---|---|---|---|---|---|---|
+| Saturating force, in-vivo metabolites (kPa) | 116 | 130 | 143 | 157 | 171 | 184 |
+| pCa at half force, in-vivo | 5.76 | 5.79 | 5.82 | 5.85 | 5.88 | 5.90 |
+| Hill coefficient, in-vivo | 4.67 | 4.58 | 4.54 | 4.55 | 4.57 | 4.59 |
+| Saturating force, bench metabolites (kPa) | 147 | 163 | 180 | 196 | 212 | 228 |
+| pCa at half force, bench | 5.93 | 5.97 | 6.00 | 6.03 | 6.06 | 6.08 |
+| Hill coefficient, bench | 4.73 | 4.70 | 4.65 | 4.60 | 4.54 | 4.47 |
 
 ![Steady force against calcium](figures/force_pCa.png)
 
