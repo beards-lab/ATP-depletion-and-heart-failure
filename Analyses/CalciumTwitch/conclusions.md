@@ -18,7 +18,7 @@ loop) unless marked *literature* or *estimate*.
 > degenerate, and the core speed (and with it the ATP cost) cannot be determined from the twitch.
 
 Reproduce: `RUN = [0 1 2 3 5 6 4]; run('Analyses/CalciumTwitch/RunTwitchProbe.m')` (~4 min).
-Figure: [`results/twitch_probe.png`](results/twitch_probe.png).
+Figure: [`figures/twitch_probe.png`](figures/twitch_probe.png).
 
 ---
 
@@ -394,7 +394,7 @@ Rice ≈ 4.4 µs before preparation.
 | [`caTransient.m`](../../Model/caTransient.m) (now in `Model/`) | Rice 2008, Marzban 2020, Tewari/Piacentino, FiberSim two-compartment, constant pCa |
 | [`TestCaActivation.m`](TestCaActivation.m) | regression and parity checks for the production Ca layer (§7) |
 | [`RunTwitchProbe.m`](RunTwitchProbe.m) | E0 signals, E1 clamp, E2 force–pCa, E3 twitches, E5 `k_on` scan, E6 numerics, E4 figure |
-| `results/probe_E*.mat`, [`results/twitch_probe.png`](results/twitch_probe.png) | outputs |
+| `results/probe_E*.mat`, [`figures/twitch_probe.png`](figures/twitch_probe.png) | outputs |
 
 ## Sources
 
